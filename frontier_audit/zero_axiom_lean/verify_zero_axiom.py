@@ -1,4 +1,4 @@
-"""Compile both bare-prelude Lean 4.34.1 ERH core files and assert zero axioms on all 16 theorems."""
+"""Compile all three bare-prelude zero-Mathlib Lean 4.34.1 files and assert zero axioms on all 24 theorems."""
 
 from __future__ import annotations
 
@@ -35,6 +35,19 @@ SUITES = [
             "DeepERHBlueprint.fan_splitting_threshold_compose",
             "DeepERHBlueprint.digitsum_precision_telescoping_induction",
             "DeepERHBlueprint.deep_upper_five_vs_telescoping_gain_contradiction",
+        ],
+    ),
+    (
+        "Dec11ConjecturesCore",
+        [
+            "Dec11ConjecturesCore.abc_uniform_bound_implies_finite_box",
+            "Dec11ConjecturesCore.abc_quality_exceeds_implies_radical_exceeds",
+            "Dec11ConjecturesCore.schanuel_transcendence_rank_lower_bound",
+            "Dec11ConjecturesCore.schanuel_e_pi_algebraic_independence_reduction",
+            "Dec11ConjecturesCore.vojta_truncated_height_to_northcott_bound",
+            "Dec11ConjecturesCore.zilber_pink_optimal_degree_sum_bound",
+            "Dec11ConjecturesCore.leopoldt_gross_kuzmin_rank_conservation",
+            "Dec11ConjecturesCore.atg_root_withdrawal_taints_corpus_chain",
         ],
     ),
 ]
@@ -78,6 +91,8 @@ def main() -> None:
             src_text = src_path.read_text(encoding="utf-8")
             if AXIOM_DECL_RE.search(src_text):
                 raise SystemExit(f"Source file {mod}.lean contains an axiom declaration")
+            if "Mathlib" in src_text or re.search(r"^\s*import\s+", src_text, re.M):
+                raise SystemExit(f"Source file {mod}.lean must have zero imports and zero Mathlib")
 
             log = run_lean(["-DwarningAsError=true", "-o", str(work / f"{mod}.olean"), f"{mod}.lean"], clean_env)
             if "warning:" in log or "sorryAx" in log:
@@ -99,7 +114,7 @@ def main() -> None:
                 raise SystemExit(f"{mod}: theorems did not report zero axioms: {missing}\nFull log:\n{axiom_log}")
             verified += len(theorems)
 
-    print(f"ZERO_AXIOM_LEAN_OK ({verified}/16 theorems verified with 0 axioms)")
+    print(f"ZERO_AXIOM_LEAN_OK ({verified}/24 bare-prelude zero-Mathlib theorems verified with 0 axioms)")
 
 
 if __name__ == "__main__":

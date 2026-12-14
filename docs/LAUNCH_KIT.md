@@ -24,7 +24,7 @@ License: `ClassicMate Noncommercial License 1.0` (Source Available, free for non
 - **Exhaustive verification included**: 6,144 small rule subsets cross-checked against Boolean truth tables (`4,736 ENTAILS`, `1,408 DOES_NOT_ENTAIL`, `0` mismatches) plus 4 adversarial Lean replay rejections (empty derivation, invalid countermodel, indirect custom axiom backdoor, and `sorryAx`).
 - **Public frontier audit kit (`frontier_audit/`)**:
   - 23 ERH blueprint and December 11, 2026 twelve-conjecture H1 certificates & necessity countermodels.
-  - 16 bare-`prelude` zero-axiom Lean 4.34.1 ERH core theorems verified with `0` axioms.
+  - 24 bare-`prelude` zero-Mathlib, zero-axiom Lean 4.34.1 core theorems (ERH, ABC, Schanuel, Vojta, Zilber-Pink, Leopoldt/Gross-Kuz'min, and corpus soundness) verified with `0` axioms.
   - Pure-stdlib December 11, 2026 twelve-conjecture Comparator manifest audit script reproducing the 4/12 (33.3%) headline specification gap, 0/27 default external checker flags, and 11/11 (100%) `ATG` root blast radius.
 
 #### Scope & Notice

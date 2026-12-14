@@ -80,7 +80,7 @@ python3 -B frontier_audit/dec11_manifest/audit_dec11_manifest.py
 - **고전 수학 및 2026년 12월 프론티어 공개 감사 키트 (`math_proofs/`, `frontier_audit/`)**:
   - 유한 고전 수학 정리 5건 ([math_proofs/](math_proofs/verify_math_h1.py)).
   - ERH 블루프린트 및 12월 11일 12대 난제 H1 증명서·최소 필요성 반례 23건 ([frontier_audit/h1_erh/](frontier_audit/h1_erh/verify_frontier_h1.py)).
-  - 공리 0개 bare-`prelude` Lean 4.34.1 ERH 핵심 정리 16건 ([frontier_audit/zero_axiom_lean/](frontier_audit/zero_axiom_lean/verify_zero_axiom.py)).
+  - `Mathlib` 0줄·공리 0개 bare-`prelude` Lean 4.34.1 핵심 정리 24건 (ERH·ABC·Schanuel·Vojta·Zilber-Pink·Leopoldt/Gross-Kuz'min·코퍼스 건전성, [frontier_audit/zero_axiom_lean/](frontier_audit/zero_axiom_lean/verify_zero_axiom.py)).
   - 순수 Python 표준 라이브러리 기반 12월 11일 12대 난제 Comparator 매니페스트 감사 스크립트 (4/12 명세 누락, 0/27 외부 체커 미적용, `ATG` 11/11 하위 영향 재현, [frontier_audit/dec11_manifest/](frontier_audit/dec11_manifest/audit_dec11_manifest.py)).
 
 ## 신뢰 경계

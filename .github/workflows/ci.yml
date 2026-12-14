@@ -51,7 +51,7 @@ jobs:
         run: |
           python3 -B verify_lean.py
           python3 -B frontier_audit/h1_erh/verify_frontier_h1.py --skip-rust
-      - name: Install Lean 4.34.1 and verify 16 zero-axiom ERH core theorems
+      - name: Install Lean 4.34.1 and verify 24 bare-prelude zero-Mathlib zero-axiom theorems
         run: |
           "$HOME/.elan/bin/elan" toolchain install "$(cat frontier_audit/zero_axiom_lean/lean-toolchain)"
           python3 -B frontier_audit/zero_axiom_lean/verify_zero_axiom.py

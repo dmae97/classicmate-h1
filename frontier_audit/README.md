@@ -12,10 +12,11 @@ We make no claim of proving the Riemann Hypothesis or any open conjecture indepe
      python3 -B frontier_audit/h1_erh/verify_frontier_h1.py
      ```
 
-2. **`zero_axiom_lean/` (16 bare-`prelude` zero-axiom Lean 4.34.1 theorems)**
+2. **`zero_axiom_lean/` (24 bare-`prelude` zero-Mathlib, zero-axiom Lean 4.34.1 theorems)**
    - `RiemannComparisonCore.lean` (10 theorems): constructive `Eventually`/`Frequently` comparison contradiction, rational reflection pinch, open-strip localization, $K=\mathbb{Q}$ specialization, Stepanov height bound, digit-split rank preservation, and finite cap-$5$ vs $k+6$ model.
    - `DeepERHBlueprint.lean` (6 theorems): Bose half-line fee $3(p/d)$ damping bound, three-part `Activation` cap $\le 5$, Galois view-invariance, fan-splitting threshold composition, `DigitSum` depth-telescoping induction, and upper-vs-telescoping contradiction.
-   - Reproduce (verifies all 16 theorems report **zero axioms** under Lean 4.34.1):
+   - `Dec11ConjecturesCore.lean` (8 theorems): zero-Mathlib core structural reductions for `ABC` finite-box & quality exceedance, `Schanuel` differential rank & $e,\pi$ algebraic independence, `Vojta` truncated height bound, `Zilber-Pink` optimal degree sum, `Leopoldt`/`Gross-Kuz'min` rank conservation, and `ATG` root-withdrawal propagation.
+   - Reproduce (verifies zero imports, zero Mathlib, and all 24 theorems report **zero axioms** under Lean 4.34.1):
      ```sh
      python3 -B frontier_audit/zero_axiom_lean/verify_zero_axiom.py
      ```

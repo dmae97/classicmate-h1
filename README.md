@@ -83,7 +83,7 @@ python3 -B frontier_audit/dec11_manifest/audit_dec11_manifest.py
 - **Classical math & December 2026 frontier audit kit (`math_proofs/`, `frontier_audit/`)**:
   - 5 finite classical math theorems ([math_proofs/](math_proofs/verify_math_h1.py): Schur $S(2)=4$, Bézout ideal in $\mathbb{Z}/12\mathbb{Z}$, divisibility lattice $D_{36}$).
   - 23 ERH blueprint and December 11, 2026 twelve-conjecture H1 certificates & minimal necessity countermodels ([frontier_audit/h1_erh/](frontier_audit/h1_erh/verify_frontier_h1.py)).
-  - 16 bare-`prelude` zero-axiom Lean 4.34.1 ERH core theorems ([frontier_audit/zero_axiom_lean/](frontier_audit/zero_axiom_lean/verify_zero_axiom.py)).
+  - 24 bare-`prelude` zero-Mathlib, zero-axiom Lean 4.34.1 core theorems covering ERH, ABC, Schanuel, Vojta, Zilber-Pink, Leopoldt/Gross-Kuz'min, and corpus soundness ([frontier_audit/zero_axiom_lean/](frontier_audit/zero_axiom_lean/verify_zero_axiom.py)).
   - Standalone pure-stdlib December 11, 2026 twelve-conjecture Comparator manifest audit reproducing the 4/12 (33.3%) headline coverage gap, 0/27 default external checker flags, and 11/11 (100%) `ATG` downstream dependency blast radius ([frontier_audit/dec11_manifest/](frontier_audit/dec11_manifest/audit_dec11_manifest.py)).
 
 ## Trust boundary
