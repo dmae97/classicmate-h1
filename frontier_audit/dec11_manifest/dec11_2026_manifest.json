@@ -1,0 +1,641 @@
+{
+  "upstream_repo": "https://github.com/openai/math",
+  "upstream_commit": "0a7d702ba75db81ba09de7600adeefcd637588c1",
+  "erh_subtree": "a10198cebb8a1f013f7f7bc7f2b7a44626a65613",
+  "release_date": "2026-12-11",
+  "families": [
+    382,
+    383,
+    384
+  ],
+  "lean_module_counts": {
+    "Transcendence": 11724,
+    "ZilberPink": 2358,
+    "ExtendedRiemannHypothesis": 631,
+    "Vojta": 569,
+    "ABC": 332,
+    "EffectiveVojta": 234
+  },
+  "preprints": [
+    {
+      "id": "ATG",
+      "title": "Arithmetic tensor geometry",
+      "family": 382,
+      "namespace": "OAI.NumberTheory.Transcendence",
+      "configs": 0,
+      "theorems": 0,
+      "headline_comparator_covered": false,
+      "depends_on": []
+    },
+    {
+      "id": "AdelicHodge",
+      "title": "Adelic comparison for tensors and Hodge filtrations",
+      "family": 382,
+      "namespace": "OAI.NumberTheory.Transcendence",
+      "configs": 0,
+      "theorems": 0,
+      "headline_comparator_covered": false,
+      "depends_on": [
+        "ATG"
+      ]
+    },
+    {
+      "id": "MonodromyPeriods",
+      "title": "Monodromy and algebraic relations among periods",
+      "family": 382,
+      "namespace": "OAI.NumberTheory.Transcendence.CurvePeriods",
+      "configs": 3,
+      "theorems": 7,
+      "headline_comparator_covered": false,
+      "depends_on": [
+        "ATG",
+        "AdelicHodge"
+      ]
+    },
+    {
+      "id": "MumfordTate",
+      "title": "The Mumford-Tate conjecture for abelian varieties",
+      "family": 382,
+      "namespace": "OAI.NumberTheory.Transcendence",
+      "configs": 0,
+      "theorems": 0,
+      "headline_comparator_covered": false,
+      "depends_on": [
+        "ATG",
+        "AdelicHodge"
+      ]
+    },
+    {
+      "id": "Schanuel",
+      "title": "Schanuel's conjecture",
+      "family": 382,
+      "namespace": "OAI.NumberTheory.Transcendence.Schanuel",
+      "configs": 8,
+      "theorems": 12,
+      "headline_comparator_covered": true,
+      "depends_on": [
+        "ATG",
+        "MonodromyPeriods"
+      ]
+    },
+    {
+      "id": "PadicSchanuel",
+      "title": "The p-adic Schanuel conjecture",
+      "family": 382,
+      "namespace": "OAI.NumberTheory.Transcendence.PadicSchanuel",
+      "configs": 1,
+      "theorems": 2,
+      "headline_comparator_covered": true,
+      "depends_on": [
+        "ATG",
+        "AdelicHodge"
+      ]
+    },
+    {
+      "id": "OddZeta",
+      "title": "Algebraic independence of odd zeta values",
+      "family": 382,
+      "namespace": "OAI.NumberTheory.Transcendence.MixedTate",
+      "configs": 4,
+      "theorems": 11,
+      "headline_comparator_covered": true,
+      "depends_on": [
+        "ATG",
+        "MonodromyPeriods"
+      ]
+    },
+    {
+      "id": "LeopoldtGK",
+      "title": "The conjectures of Leopoldt and Gross-Kuz'min",
+      "family": 382,
+      "namespace": "OAI.NumberTheory.Transcendence.PadicLogarithms",
+      "configs": 1,
+      "theorems": 6,
+      "headline_comparator_covered": true,
+      "depends_on": [
+        "ATG",
+        "PadicSchanuel"
+      ]
+    },
+    {
+      "id": "VojtaBL",
+      "title": "Vojta's conjecture and strong Bombieri-Lang",
+      "family": 383,
+      "namespace": "OAI.NumberTheory.Vojta",
+      "configs": 3,
+      "theorems": 7,
+      "headline_comparator_covered": true,
+      "depends_on": [
+        "ATG"
+      ]
+    },
+    {
+      "id": "ABC",
+      "title": "The abc conjecture",
+      "family": 383,
+      "namespace": "OAI.NumberTheory.ABC",
+      "configs": 4,
+      "theorems": 11,
+      "headline_comparator_covered": true,
+      "depends_on": [
+        "ATG",
+        "VojtaBL"
+      ]
+    },
+    {
+      "id": "ZilberPink",
+      "title": "Effective Zilber-Pink for mixed Shimura varieties",
+      "family": 383,
+      "namespace": "OAI.AlgebraicGeometry.ZilberPink",
+      "configs": 1,
+      "theorems": 2,
+      "headline_comparator_covered": true,
+      "depends_on": [
+        "ATG",
+        "VojtaBL"
+      ]
+    },
+    {
+      "id": "ERH",
+      "title": "The extended Riemann hypothesis for Dedekind zeta functions",
+      "family": 384,
+      "namespace": "OAI.NumberTheory.ExtendedRiemannHypothesis",
+      "configs": 2,
+      "theorems": 5,
+      "headline_comparator_covered": true,
+      "depends_on": [
+        "ATG"
+      ]
+    }
+  ],
+  "comparator_configs": [
+    {
+      "id": "AlgebraicIndependenceEPi",
+      "config_path": "lean/ComparatorChallenges/AlgebraicIndependenceEPi.json",
+      "config_sha256": "2eb1646110e80c7a23858bfc3181b52f1f354a5e55ffe50dd6dbe0de83e2f1b8",
+      "challenge_module": "ComparatorChallenges.AlgebraicIndependenceEPi",
+      "solution_module": "OAI.NumberTheory.Transcendence.Exponential.EulerPi",
+      "theorem_names": [
+        "OAI.NumberTheory.Transcendence.Exponential.algebraicIndependent_e_pi"
+      ],
+      "enable_nanoda": false,
+      "permitted_axioms": [
+        "propext",
+        "Quot.sound",
+        "Classical.choice"
+      ]
+    },
+    {
+      "id": "AlgebraicIndependenceExpPi",
+      "config_path": "lean/ComparatorChallenges/AlgebraicIndependenceExpPi.json",
+      "config_sha256": "0af2ada0f12c98af896195ce47e32c9f853a5ae8bba280d609a3892e9bcc9b0d",
+      "challenge_module": "ComparatorChallenges.AlgebraicIndependenceExpPi",
+      "solution_module": "OAI.NumberTheory.Transcendence.Exponential.EulerPi",
+      "theorem_names": [
+        "OAI.NumberTheory.Transcendence.Exponential.algebraicIndependent_exp_pi",
+        "OAI.NumberTheory.Transcendence.Exponential.algebraicIndependent_e_add_pi_e_mul_pi"
+      ],
+      "enable_nanoda": false,
+      "permitted_axioms": [
+        "propext",
+        "Quot.sound",
+        "Classical.choice"
+      ]
+    },
+    {
+      "id": "ClassicalABC",
+      "config_path": "lean/ComparatorChallenges/ClassicalABC.json",
+      "config_sha256": "59bacc5642193a2abde6fefb4cacf29a8765e7b372ea0dd62ec85b7068d342da",
+      "challenge_module": "ComparatorChallenges.ClassicalABC",
+      "solution_module": "OAI.NumberTheory.ABC.Main",
+      "theorem_names": [
+        "OAI.NumberTheory.ABC.abc",
+        "OAI.NumberTheory.ABC.abc.variants.lt_constant_mul",
+        "OAI.NumberTheory.ABC.abc.variants.quality"
+      ],
+      "enable_nanoda": false,
+      "permitted_axioms": [
+        "propext",
+        "Quot.sound",
+        "Classical.choice"
+      ]
+    },
+    {
+      "id": "ComplexFourExponentials",
+      "config_path": "lean/ComparatorChallenges/ComplexFourExponentials.json",
+      "config_sha256": "d26efdee0e832c23ff7ba80663886662f5c5082f2b721c0e2f0d2b2c40eab47f",
+      "challenge_module": "ComparatorChallenges.ComplexFourExponentials",
+      "solution_module": "OAI.NumberTheory.Transcendence.Exponential.FourExponentials",
+      "theorem_names": [
+        "OAI.NumberTheory.Transcendence.Exponential.four_exponentials_logarithm"
+      ],
+      "enable_nanoda": false,
+      "permitted_axioms": [
+        "propext",
+        "Quot.sound",
+        "Classical.choice"
+      ]
+    },
+    {
+      "id": "ComplexLogarithms",
+      "config_path": "lean/ComparatorChallenges/ComplexLogarithms.json",
+      "config_sha256": "d4ef99e63028d94328f66d12afddb2bce4fb353e025640bcc6f31ef6f27441d5",
+      "challenge_module": "ComparatorChallenges.ComplexLogarithms",
+      "solution_module": "OAI.NumberTheory.Transcendence.MixedTate.NumericalPeriods",
+      "theorem_names": [
+        "OAI.NumberTheory.Transcendence.MixedTate.algebraicIndependent_logarithms",
+        "OAI.NumberTheory.Transcendence.MixedTate.algebraicIndependent_pi_primeLogs"
+      ],
+      "enable_nanoda": false,
+      "permitted_axioms": [
+        "propext",
+        "Quot.sound",
+        "Classical.choice"
+      ]
+    },
+    {
+      "id": "CurvePeriodApproximation",
+      "config_path": "lean/ComparatorChallenges/CurvePeriodApproximation.json",
+      "config_sha256": "3787170aeec801fe1e9b94b00349376297c3b51b335fe07d9b93a34d1535cb1d",
+      "challenge_module": "ComparatorChallenges.CurvePeriodApproximation",
+      "solution_module": "OAI.NumberTheory.Transcendence.CurvePeriods.ApproximationAndSubspace",
+      "theorem_names": [
+        "OAI.NumberTheory.Transcendence.CurvePeriods.irrationality_exponent",
+        "OAI.NumberTheory.Transcendence.CurvePeriods.polynomial_approximation",
+        "OAI.NumberTheory.Transcendence.CurvePeriods.simultaneous_approximation"
+      ],
+      "enable_nanoda": false,
+      "permitted_axioms": [
+        "propext",
+        "Quot.sound",
+        "Classical.choice"
+      ]
+    },
+    {
+      "id": "CurvePeriodSubspace",
+      "config_path": "lean/ComparatorChallenges/CurvePeriodSubspace.json",
+      "config_sha256": "758a92d50aab923dcbb36e6d0217fa1ec7eba6f94db54a110d0083830b44c4fc",
+      "challenge_module": "ComparatorChallenges.CurvePeriodSubspace",
+      "solution_module": "OAI.NumberTheory.Transcendence.CurvePeriods.ApproximationAndSubspace",
+      "theorem_names": [
+        "OAI.NumberTheory.Transcendence.CurvePeriods.projective_subspace",
+        "OAI.NumberTheory.Transcendence.CurvePeriods.integer_subspace"
+      ],
+      "enable_nanoda": false,
+      "permitted_axioms": [
+        "propext",
+        "Quot.sound",
+        "Classical.choice"
+      ]
+    },
+    {
+      "id": "EffectiveABC",
+      "config_path": "lean/ComparatorChallenges/EffectiveABC.json",
+      "config_sha256": "bf768fbeb1c9c0fda74536297f1a0e558846670a114186c94723879f2e8d7ab2",
+      "challenge_module": "ComparatorChallenges.EffectiveABC",
+      "solution_module": "OAI.NumberTheory.ABC.Effective.Main",
+      "theorem_names": [
+        "OAI.NumberTheory.ABC.Effective.log_radical_bound",
+        "OAI.NumberTheory.ABC.Effective.explicit_abc_bound",
+        "OAI.NumberTheory.ABC.Effective.strict_cutoff",
+        "OAI.NumberTheory.ABC.Effective.optimal_multiplier",
+        "OAI.NumberTheory.ABC.Effective.primrec_maximizers",
+        "OAI.NumberTheory.ABC.Effective.primrec_optimum"
+      ],
+      "enable_nanoda": false,
+      "permitted_axioms": [
+        "propext",
+        "Quot.sound",
+        "Classical.choice"
+      ]
+    },
+    {
+      "id": "EffectiveVojta",
+      "config_path": "lean/ComparatorChallenges/EffectiveVojta.json",
+      "config_sha256": "0f5f92b3d1c499f3b9526f224f9a1c94edc8b1147d54b1c8bb13646e9763e4f4",
+      "challenge_module": "ComparatorChallenges.EffectiveVojta",
+      "solution_module": "OAI.NumberTheory.EffectiveVojta.SolverTheorems",
+      "theorem_names": [
+        "OAI.NumberTheory.EffectiveVojta.Solvers.coverage",
+        "OAI.NumberTheory.EffectiveVojta.Solvers.solve_correct",
+        "OAI.NumberTheory.EffectiveVojta.Solvers.prescribed_correct"
+      ],
+      "enable_nanoda": null,
+      "permitted_axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "EffectiveZilberPink",
+      "config_path": "lean/ComparatorChallenges/EffectiveZilberPink.json",
+      "config_sha256": "4a35a3a736811bc7998d171ff82958b00e6864256593a7f54cbc2fcce2faac31",
+      "challenge_module": "ComparatorChallenges.EffectiveZilberPink",
+      "solution_module": "OAI.AlgebraicGeometry.ZilberPink.EffectiveTheorems",
+      "theorem_names": [
+        "OAI.AlgebraicGeometry.ZilberPink.Effective.computable_degree_bound",
+        "OAI.AlgebraicGeometry.ZilberPink.Effective.computable_optimal_listing"
+      ],
+      "enable_nanoda": null,
+      "permitted_axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "ExponentialPowers",
+      "config_path": "lean/ComparatorChallenges/ExponentialPowers.json",
+      "config_sha256": "dcc977bb6e8a0e1fcecd5c0412c009f378a2ebc6f1f729024c9d21931282c430",
+      "challenge_module": "ComparatorChallenges.ExponentialPowers",
+      "solution_module": "OAI.NumberTheory.Transcendence.Exponential.Powers",
+      "theorem_names": [
+        "OAI.NumberTheory.Transcendence.Exponential.transcendental_two_pow_e",
+        "OAI.NumberTheory.Transcendence.Exponential.transcendental_e_pow_e_mul_two_pow_e"
+      ],
+      "enable_nanoda": false,
+      "permitted_axioms": [
+        "propext",
+        "Quot.sound",
+        "Classical.choice"
+      ]
+    },
+    {
+      "id": "ExtendedRiemannHypothesis",
+      "config_path": "lean/ComparatorChallenges/ExtendedRiemannHypothesis.json",
+      "config_sha256": "e16a7bcbc6fc6025cd1fcf3c19a6aac1c3867d6f9aa43db39b95ad42db23af0d",
+      "challenge_module": "ComparatorChallenges.ExtendedRiemannHypothesis",
+      "solution_module": "OAI.NumberTheory.ExtendedRiemannHypothesis.FormalConjectures",
+      "theorem_names": [
+        "OAI.NumberTheory.ExtendedRiemannHypothesis.riemannHypothesis",
+        "OAI.NumberTheory.GRH.generalized_riemann_hypothesis",
+        "OAI.NumberTheory.ERH.extended_riemann_hypothesis"
+      ],
+      "enable_nanoda": false,
+      "permitted_axioms": [
+        "propext",
+        "Quot.sound",
+        "Classical.choice"
+      ]
+    },
+    {
+      "id": "FourExponentials",
+      "config_path": "lean/ComparatorChallenges/FourExponentials.json",
+      "config_sha256": "ff1e1a04881316f0cfc9ad5418dd0dd49128e55dca79677d77555208866e320f",
+      "challenge_module": "ComparatorChallenges.FourExponentials",
+      "solution_module": "OAI.NumberTheory.Transcendence.Exponential.FourExponentials",
+      "theorem_names": [
+        "OAI.NumberTheory.Transcendence.Exponential.four_exponentials_conjecture",
+        "OAI.NumberTheory.Transcendence.Exponential.two_pow_three_pow_transcendental"
+      ],
+      "enable_nanoda": false,
+      "permitted_axioms": [
+        "propext",
+        "Quot.sound",
+        "Classical.choice"
+      ]
+    },
+    {
+      "id": "HeckeArtin",
+      "config_path": "lean/ComparatorChallenges/HeckeArtin.json",
+      "config_sha256": "f7f315fa8604fda17ba6c3eedb819f82992e2061af733a578e6f7b74d51b816d",
+      "challenge_module": "ComparatorChallenges.HeckeArtin",
+      "solution_module": "OAI.NumberTheory.ExtendedRiemannHypothesis.Main",
+      "theorem_names": [
+        "OAI.NumberTheory.ExtendedRiemannHypothesis.exists_heckeLFunction",
+        "OAI.NumberTheory.ExtendedRiemannHypothesis.exists_artinLFunction"
+      ],
+      "enable_nanoda": false,
+      "permitted_axioms": [
+        "propext",
+        "Quot.sound",
+        "Classical.choice"
+      ]
+    },
+    {
+      "id": "HoffmanBasis",
+      "config_path": "lean/ComparatorChallenges/HoffmanBasis.json",
+      "config_sha256": "8ad980bde68cb5c59312a66622d55205a772e84a29d9756d8826f55cdcd5c879",
+      "challenge_module": "ComparatorChallenges.HoffmanBasis",
+      "solution_module": "OAI.NumberTheory.Transcendence.MixedTate.HoffmanBasis",
+      "theorem_names": [
+        "OAI.NumberTheory.Transcendence.MixedTate.Hoffman.algebraicIndependent_pi_oddZeta",
+        "OAI.NumberTheory.Transcendence.MixedTate.Hoffman.hoffman_basis_rat",
+        "OAI.NumberTheory.Transcendence.MixedTate.Hoffman.hoffman_basis_alg"
+      ],
+      "enable_nanoda": false,
+      "permitted_axioms": [
+        "propext",
+        "Quot.sound",
+        "Classical.choice"
+      ]
+    },
+    {
+      "id": "MinimalFourTermException",
+      "config_path": "lean/ComparatorChallenges/MinimalFourTermException.json",
+      "config_sha256": "52912b05a40a125bc5c564b85de916d77a1740a0c3f65463237d8d50587793a4",
+      "challenge_module": "ComparatorChallenges.MinimalFourTermException",
+      "solution_module": "OAI.NumberTheory.Vojta.Unbounded.Four.MinimalException",
+      "theorem_names": [
+        "OAI.NumberTheory.Vojta.Unbounded.minimal_four_term_exception"
+      ],
+      "enable_nanoda": null,
+      "permitted_axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "PadicLogarithms",
+      "config_path": "lean/ComparatorChallenges/PadicLogarithms.json",
+      "config_sha256": "09576bab62f7627a13f7b6448e23c1bcfba8c8bc4e19a7ecca029ca9b453c58e",
+      "challenge_module": "ComparatorChallenges.PadicLogarithms",
+      "solution_module": "OAI.NumberTheory.Transcendence.PadicLogarithms.AlgebraicIndependence",
+      "theorem_names": [
+        "OAI.NumberTheory.Transcendence.PadicLogarithms.algebraicIndependent_logarithms",
+        "OAI.NumberTheory.Transcendence.PadicLogarithms.logarithmRelationIdeal",
+        "OAI.NumberTheory.Transcendence.PadicLogarithms.logarithmMeasure",
+        "OAI.NumberTheory.Transcendence.PadicLogarithms.fourExponentials",
+        "OAI.NumberTheory.Transcendence.PadicLogarithms.leopoldt",
+        "OAI.NumberTheory.Transcendence.PadicLogarithms.grossKuzmin_localNormLog"
+      ],
+      "enable_nanoda": false,
+      "permitted_axioms": [
+        "propext",
+        "Quot.sound",
+        "Classical.choice"
+      ]
+    },
+    {
+      "id": "PadicSchanuel",
+      "config_path": "lean/ComparatorChallenges/PadicSchanuel.json",
+      "config_sha256": "aedb7d0bcdfe5a4a12f019e68ecb155b601e3f55f0e2c0c363580c520bc8c125",
+      "challenge_module": "ComparatorChallenges.PadicSchanuel",
+      "solution_module": "OAI.NumberTheory.Transcendence.PadicSchanuel.Theorem",
+      "theorem_names": [
+        "OAI.NumberTheory.Transcendence.PadicSchanuel.trdeg_ge_rationalRank",
+        "OAI.NumberTheory.Transcendence.PadicSchanuel.finrank_span_discrepancy"
+      ],
+      "enable_nanoda": null,
+      "permitted_axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "PiPolynomialApproximation",
+      "config_path": "lean/ComparatorChallenges/PiPolynomialApproximation.json",
+      "config_sha256": "63a61bc2916515f28c355c815df50fc5ceee98c882ff21faec3eb7bb723f8023",
+      "challenge_module": "ComparatorChallenges.PiPolynomialApproximation",
+      "solution_module": "OAI.NumberTheory.Transcendence.CurvePeriods.PiApproximation",
+      "theorem_names": [
+        "OAI.NumberTheory.Transcendence.CurvePeriods.PiApproximation.polynomial_approximation",
+        "OAI.NumberTheory.Transcendence.CurvePeriods.PiApproximation.simultaneous_approximation"
+      ],
+      "enable_nanoda": false,
+      "permitted_axioms": [
+        "propext",
+        "Quot.sound",
+        "Classical.choice"
+      ]
+    },
+    {
+      "id": "RiemannZetaValues",
+      "config_path": "lean/ComparatorChallenges/RiemannZetaValues.json",
+      "config_sha256": "46fdfd08cd07e543cdeafad0eec72e11ee5e4790f99de8bbce7a99bef80cb017",
+      "challenge_module": "ComparatorChallenges.RiemannZetaValues",
+      "solution_module": "OAI.NumberTheory.Transcendence.MixedTate.RiemannZetaValues",
+      "theorem_names": [
+        "OAI.NumberTheory.Transcendence.MixedTate.RiemannZetaValues.irrational_seven",
+        "OAI.NumberTheory.Transcendence.MixedTate.RiemannZetaValues.irrational_nine",
+        "OAI.NumberTheory.Transcendence.MixedTate.RiemannZetaValues.irrational_eleven",
+        "OAI.NumberTheory.Transcendence.MixedTate.RiemannZetaValues.irrational_odd",
+        "OAI.NumberTheory.Transcendence.MixedTate.RiemannZetaValues.transcendental_three"
+      ],
+      "enable_nanoda": false,
+      "permitted_axioms": [
+        "propext",
+        "Quot.sound",
+        "Classical.choice"
+      ]
+    },
+    {
+      "id": "Schanuel",
+      "config_path": "lean/ComparatorChallenges/Schanuel.json",
+      "config_sha256": "6b8320b66ba76516d376b95989e17f55de0d311d1ca0d5fe3fa5bfc8a73db796",
+      "challenge_module": "ComparatorChallenges.Schanuel",
+      "solution_module": "OAI.NumberTheory.Transcendence.Schanuel",
+      "theorem_names": [
+        "OAI.NumberTheory.Transcendence.schanuel"
+      ],
+      "enable_nanoda": false,
+      "permitted_axioms": [
+        "propext",
+        "Quot.sound",
+        "Classical.choice"
+      ]
+    },
+    {
+      "id": "SchanuelDiscrepancies",
+      "config_path": "lean/ComparatorChallenges/SchanuelDiscrepancies.json",
+      "config_sha256": "086d0023d7e772d5859a814c43a1fb3cccf42788fc650c98c52b77b9a9744116",
+      "challenge_module": "ComparatorChallenges.SchanuelDiscrepancies",
+      "solution_module": "OAI.NumberTheory.Transcendence.Schanuel.Discrepancy",
+      "theorem_names": [
+        "OAI.NumberTheory.Transcendence.Schanuel.finrank_span_discrepancy",
+        "OAI.NumberTheory.Transcendence.Schanuel.exists_derivation_discrepancy_eq"
+      ],
+      "enable_nanoda": false,
+      "permitted_axioms": [
+        "propext",
+        "Quot.sound",
+        "Classical.choice"
+      ]
+    },
+    {
+      "id": "SharpHigherABC",
+      "config_path": "lean/ComparatorChallenges/SharpHigherABC.json",
+      "config_sha256": "a533510d6973d0977939b133452820e579b53502ab3aa1209328b56f3321e599",
+      "challenge_module": "ComparatorChallenges.SharpHigherABC",
+      "solution_module": "OAI.NumberTheory.Vojta.Unbounded.SharpHigherAbc",
+      "theorem_names": [
+        "OAI.NumberTheory.Vojta.Unbounded.sharp_higher_abc"
+      ],
+      "enable_nanoda": null,
+      "permitted_axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "TranscendentalExpExp",
+      "config_path": "lean/ComparatorChallenges/TranscendentalExpExp.json",
+      "config_sha256": "7a0998c0ad3e98968ba9993392b6a08c7c7e6077f59a2cbe4903c2e335b08139",
+      "challenge_module": "ComparatorChallenges.TranscendentalExpExp",
+      "solution_module": "OAI.NumberTheory.Transcendence.Exponential.Powers",
+      "theorem_names": [
+        "OAI.NumberTheory.Transcendence.Exponential.exp_exp_transcendental"
+      ],
+      "enable_nanoda": false,
+      "permitted_axioms": [
+        "propext",
+        "Quot.sound",
+        "Classical.choice"
+      ]
+    },
+    {
+      "id": "TruncatedVojta",
+      "config_path": "lean/ComparatorChallenges/TruncatedVojta.json",
+      "config_sha256": "73e557e0d4a07235ff04b48c1639108a8b93066cc15ebccb4f115a2d338e943a",
+      "challenge_module": "ComparatorChallenges.TruncatedVojta",
+      "solution_module": "OAI.NumberTheory.Vojta.Main",
+      "theorem_names": [
+        "OAI.NumberTheory.Vojta.truncated_height_inequality",
+        "OAI.NumberTheory.Vojta.height_bound_on_open",
+        "OAI.NumberTheory.Vojta.strong_bombieri_lang"
+      ],
+      "enable_nanoda": null,
+      "permitted_axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "UnboundedVojta",
+      "config_path": "lean/ComparatorChallenges/UnboundedVojta.json",
+      "config_sha256": "928fb9a4756f7d787122c5d98ef6878740adeba4429b9c16324a4ef1be1bec70",
+      "challenge_module": "ComparatorChallenges.UnboundedVojta",
+      "solution_module": "OAI.NumberTheory.Vojta.Unbounded.RelativeTruncatedHeight",
+      "theorem_names": [
+        "OAI.NumberTheory.Vojta.Unbounded.relative_truncated_height_inequality"
+      ],
+      "enable_nanoda": null,
+      "permitted_axioms": [
+        "propext",
+        "Classical.choice",
+        "Quot.sound"
+      ]
+    },
+    {
+      "id": "ZagierMZV",
+      "config_path": "lean/ComparatorChallenges/ZagierMZV.json",
+      "config_sha256": "96efc1c17f754747363c938aaccae0dccfe56c92ef8d0bee98539485ffd3a56b",
+      "challenge_module": "ComparatorChallenges.ZagierMZV",
+      "solution_module": "OAI.NumberTheory.Transcendence.MixedTate.ZagierMZV",
+      "theorem_names": [
+        "OAI.NumberTheory.Transcendence.MixedTate.ZagierMZV.zagier_conjecture"
+      ],
+      "enable_nanoda": false,
+      "permitted_axioms": [
+        "propext",
+        "Quot.sound",
+        "Classical.choice"
+      ]
+    }
+  ]
+}

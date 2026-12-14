@@ -1,0 +1,40 @@
+# Schur's Ramsey Sum Theorem on {1..5}: x + y = z forbids monochromatic {x, y, z}.
+fact sym_r1 R1
+infer r_self_1_2_1 R1 -> B2
+infer b_self_1_2_2 B1 -> R2
+infer r_clash_1_2_3 R1 R2 -> SchurContradiction
+infer b_clash_1_2_4 B1 B2 -> SchurContradiction
+infer r_fwd_1_2_3_5 R1 R2 -> B3
+infer r_bwd1_1_2_3_6 R1 R3 -> B2
+infer r_bwd2_1_2_3_7 R2 R3 -> B1
+infer b_fwd_1_2_3_8 B1 B2 -> R3
+infer b_bwd1_1_2_3_9 B1 B3 -> R2
+infer b_bwd2_1_2_3_10 B2 B3 -> R1
+infer r_fwd_1_3_4_11 R1 R3 -> B4
+infer r_bwd1_1_3_4_12 R1 R4 -> B3
+infer r_bwd2_1_3_4_13 R3 R4 -> B1
+infer b_fwd_1_3_4_14 B1 B3 -> R4
+infer b_bwd1_1_3_4_15 B1 B4 -> R3
+infer b_bwd2_1_3_4_16 B3 B4 -> R1
+infer r_fwd_1_4_5_17 R1 R4 -> B5
+infer r_bwd1_1_4_5_18 R1 R5 -> B4
+infer r_bwd2_1_4_5_19 R4 R5 -> B1
+infer b_fwd_1_4_5_20 B1 B4 -> R5
+infer b_bwd1_1_4_5_21 B1 B5 -> R4
+infer b_bwd2_1_4_5_22 B4 B5 -> R1
+infer r_self_2_4_23 R2 -> B4
+infer b_self_2_4_24 B2 -> R4
+infer r_clash_2_4_25 R2 R4 -> SchurContradiction
+infer b_clash_2_4_26 B2 B4 -> SchurContradiction
+infer r_fwd_2_3_5_27 R2 R3 -> B5
+infer r_bwd1_2_3_5_28 R2 R5 -> B3
+infer r_bwd2_2_3_5_29 R3 R5 -> B2
+infer b_fwd_2_3_5_30 B2 B3 -> R5
+infer b_bwd1_2_3_5_31 B2 B5 -> R3
+infer b_bwd2_2_3_5_32 B3 B5 -> R2
+infer color_clash_1_33 R1 B1 -> SchurContradiction
+infer color_clash_2_34 R2 B2 -> SchurContradiction
+infer color_clash_3_35 R3 B3 -> SchurContradiction
+infer color_clash_4_36 R4 B4 -> SchurContradiction
+infer color_clash_5_37 R5 B5 -> SchurContradiction
+query SchurContradiction

@@ -1,0 +1,14 @@
+fact f_off OffCriticalLineZero
+fact f_pt PrimeTarget
+fact f_dp HasDigitPrimes1e6
+fact f_ab ArithmeticBoundCap5
+fact f_gl GainLowerBoundUnbounded
+infer r1 OffCriticalLineZero PrimeTarget -> ChebyshevPrimeExcess
+infer r2 ChebyshevPrimeExcess HasDigitPrimes1e6 -> LargeSplitPrimeQ
+infer r3a ChebyshevPrimeExcess LargeSplitPrimeQ -> ExcessAtSplitQ
+infer r3b ExcessAtSplitQ ArithmeticBoundCap5 -> EventualUpperCapB
+infer r4 LargeSplitPrimeQ GainLowerBoundUnbounded -> EventualGainAboveB
+infer r5 EventualUpperCapB EventualGainAboveB -> ScaleFilterOverlapContradiction
+infer r6 ScaleFilterOverlapContradiction -> ComparisonContradiction
+infer r7 ComparisonContradiction -> DedekindCriticalLine
+query ComparisonContradiction

@@ -1,4 +1,4 @@
-name: ClassicMate H1 (LEAN-5) Verification CI
+name: ClassicMate H1 Verification CI
 
 on:
   push:
@@ -29,8 +29,11 @@ jobs:
           cargo clippy --all-targets -- -D warnings
           RUSTFLAGS="-D warnings" cargo build --release
           ./target/release/h1-rs oracle
-      - name: Verify SHA256SUMS and Python-vs-Rust parity
-        run: python3 -B scripts/verify_release.py --skip-lean
+      - name: Verify SHA256SUMS, Python-vs-Rust parity, and public frontier audit kit
+        run: |
+          python3 -B scripts/verify_release.py --skip-lean
+          python3 -B frontier_audit/h1_erh/verify_frontier_h1.py --skip-lean
+          python3 -B frontier_audit/dec11_manifest/audit_dec11_manifest.py
 
   lean4-replay:
     runs-on: ubuntu-latest
@@ -44,5 +47,11 @@ jobs:
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
-      - name: Run Lean 4 formal proofs and adversarial replay verification
-        run: python3 -B verify_lean.py
+      - name: Run Lean 4 formal proofs, adversarial replay, and frontier H1 replay
+        run: |
+          python3 -B verify_lean.py
+          python3 -B frontier_audit/h1_erh/verify_frontier_h1.py --skip-rust
+      - name: Install Lean 4.34.1 and verify 16 zero-axiom ERH core theorems
+        run: |
+          "$HOME/.elan/bin/elan" toolchain install "$(cat frontier_audit/zero_axiom_lean/lean-toolchain)"
+          python3 -B frontier_audit/zero_axiom_lean/verify_zero_axiom.py

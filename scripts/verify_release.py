@@ -1,4 +1,4 @@
-"""Public release verifier for ClassicMate H1 (LEAN-5).
+"""Public release verifier for ClassicMate H1 (classicmate-h1).
 
 Checks SHA256SUMS integrity, Python unit tests, independent Rust checker tests
 and Python-vs-Rust byte parity, plus optional Lean 4 formal replay verification.

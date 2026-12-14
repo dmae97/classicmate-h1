@@ -1,0 +1,37 @@
+fact f_off OffCriticalLineZero
+fact f_pt PrimeTarget
+fact f_dp HasDigitPrimes1e6
+fact f_gl GainLowerBoundUnbounded
+fact f_un UniqueIdealNormQ
+fact f_nv NonVanishingReGe1
+fact f_fe FunctionalEquation1MinusS
+fact f_gm GammaNoStripPoles
+fact f_z0 ZetaZeroNeZero
+fact f_cy CyclotomicArtinRep
+fact f_ac AnalyticContinuationUniqueness
+fact f_hk HeckeEulerFactorBridge
+fact f_ar ArtinBrauerBridge
+infer r1 OffCriticalLineZero PrimeTarget -> ChebyshevPrimeExcess
+infer r2 ChebyshevPrimeExcess HasDigitPrimes1e6 -> LargeSplitPrimeQ
+infer r3a ChebyshevPrimeExcess LargeSplitPrimeQ -> ExcessAtSplitQ
+infer r3b ExcessAtSplitQ ArithmeticBoundCap5 -> EventualUpperCapB
+infer r4 LargeSplitPrimeQ GainLowerBoundUnbounded -> EventualGainAboveB
+infer r5 EventualUpperCapB EventualGainAboveB -> ScaleFilterOverlapContradiction
+infer r6 ScaleFilterOverlapContradiction -> ComparisonContradiction
+infer r7 ComparisonContradiction -> DedekindCriticalLine
+infer s1 DedekindCriticalLine UniqueIdealNormQ -> ContinuationQEqRiemannZeta
+infer s2 NonVanishingReGe1 -> StripUpperLt1
+infer s3a FunctionalEquation1MinusS GammaNoStripPoles -> FunctionalReflNoPoles
+infer s3b FunctionalReflNoPoles ZetaZeroNeZero -> FunctionalReflNonZero
+infer s3c FunctionalReflNonZero NonVanishingReGe1 -> StripLowerGt0
+infer s4 StripLowerGt0 StripUpperLt1 -> NontrivialZeroInOpenStrip
+infer s5 ContinuationQEqRiemannZeta NontrivialZeroInOpenStrip -> MillenniumRH
+infer s6 DedekindCriticalLine CyclotomicArtinRep -> DirichletGRH
+infer s7 DedekindCriticalLine AnalyticContinuationUniqueness -> DedekindERH
+infer s8 DedekindCriticalLine HeckeEulerFactorBridge -> HeckeLCriticalLine
+infer s9 DedekindCriticalLine ArtinBrauerBridge -> ArtinLCriticalLine
+infer s10 MillenniumRH DirichletGRH -> RHAndGRH
+infer s11 RHAndGRH DedekindERH -> ThreeMillenniumHypotheses
+infer s12 HeckeLCriticalLine ArtinLCriticalLine -> LFunctionCorollaries
+infer s13 ThreeMillenniumHypotheses LFunctionCorollaries -> FullOpenAIERHResult
+query MillenniumRH

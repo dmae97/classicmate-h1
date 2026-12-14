@@ -1,0 +1,41 @@
+fact f_mask MaskLaw
+fact f_env EnvelopeLaw
+fact f_pfs ProductFormulaSensors
+fact f_tr TransferTheorem
+fact f_hb HighBridgeLaw
+fact f_ex ExtractionLaw
+fact f_gpf GlobalProductFormulaQBar
+fact f_rpj ResiduePriceJ
+fact f_fb FanBinary
+fact f_pp ProbePropagation
+fact f_dt DepthTransfer
+fact f_pr ProbesRulebook
+fact f_mlb MirrorAndLowBounds
+fact f_frl FiniteReadLaw
+fact f_cu ClockUpgrade
+fact f_dci DigitSumCarryInduction
+fact f_off OffLineZero
+fact f_pt PrimeTarget
+fact f_dp HasDigitPrimes1e6
+fact f_rs RationalSpec
+infer u1 MaskLaw EnvelopeLaw -> ThermalPressureLaw
+infer u2 ThermalPressureLaw ProductFormulaSensors -> ActivationGainLaw
+infer u3 ActivationGainLaw TransferTheorem -> LowSensorsLaw
+infer u4 LowSensorsLaw HighBridgeLaw -> HighExtendedSensors
+infer u5 HighExtendedSensors ExtractionLaw -> GaloisInvariantLabelBound
+infer u6 GlobalProductFormulaQBar ResiduePriceJ -> UniformPricePair
+infer u7 GaloisInvariantLabelBound UniformPricePair -> ArithmeticBoundCap5
+infer l1 FanBinary -> FanSplitting
+infer l2 ProbePropagation DepthTransfer -> PulsePropagation
+infer l3 PulsePropagation ProbesRulebook -> PulseSaturation
+infer l4 FanSplitting PulseSaturation -> SplitSaturatedPulse
+infer l5 SplitSaturatedPulse MirrorAndLowBounds -> ResonancePulse
+infer l6 ResonancePulse FiniteReadLaw -> ReadablePulse
+infer l7 ReadablePulse ClockUpgrade -> ClockDigitCircuits
+infer l8 ClockDigitCircuits DigitSumCarryInduction -> GainLowerBoundUnbounded
+infer b1 OffLineZero PrimeTarget -> PrimeExcess
+infer b2 PrimeExcess HasDigitPrimes1e6 -> ExcessAtQ
+infer b3 ExcessAtQ ArithmeticBoundCap5 -> Cap5Active
+infer b4 Cap5Active GainLowerBoundUnbounded -> ComparisonClash
+infer b5 ComparisonClash RationalSpec -> MillenniumRH
+query MillenniumRH

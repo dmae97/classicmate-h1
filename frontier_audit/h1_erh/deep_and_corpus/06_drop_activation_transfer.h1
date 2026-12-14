@@ -1,0 +1,15 @@
+fact f_mask MaskLaw
+fact f_env EnvelopeLaw
+fact f_pfs ProductFormulaSensors
+fact f_hb HighBridgeLaw
+fact f_ex ExtractionLaw
+fact f_gpf GlobalProductFormulaQBar
+fact f_rpj ResiduePriceJ
+infer u1 MaskLaw EnvelopeLaw -> ThermalPressureLaw
+infer u2 ThermalPressureLaw ProductFormulaSensors -> ActivationGainLaw
+infer u3 ActivationGainLaw TransferTheorem -> LowSensorsLaw
+infer u4 LowSensorsLaw HighBridgeLaw -> HighExtendedSensors
+infer u5 HighExtendedSensors ExtractionLaw -> GaloisInvariantLabelBound
+infer u6 GlobalProductFormulaQBar ResiduePriceJ -> UniformPricePair
+infer u7 GaloisInvariantLabelBound UniformPricePair -> ArithmeticBoundCap5
+query ArithmeticBoundCap5

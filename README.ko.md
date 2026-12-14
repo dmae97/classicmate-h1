@@ -1,8 +1,8 @@
-# ClassicMate H1 (LEAN-5) · Lean 4 재검증 지원 독립 증명서 검사기
+# ClassicMate H1 (`classicmate-h1`) · Lean 4 재검증 지원 독립 증명서 검사기
 
-> **제작 및 라이선스 제공: [ClassicMate](https://classicmate.app)** · 공식 웹사이트: **https://classicmate.app**
+> **제작 및 라이선스 제공: [ClassicMate](https://classicmate.app)** · 공식 웹사이트: **https://classicmate.app** · 저장소: **https://github.com/dmae97/classicmate-h1**
 >
-> **독립 연구용 공개 후보판 RC1** · `LEAN-5`는 저장소 이름이며 제품명은 **ClassicMate H1**입니다. H1은 제한된 명제 혼 절(definite Horn clause) 규칙을 표현하고 독립적으로 증명서와 반례를 검증하는 언어이며, 선택적으로 Lean 4 커널에서 재검증할 수 있습니다. 본 프로젝트는 Lean FRO와 소속·제휴 관계가 없으며 공식 Lean 후속 버전을 배포하지 않습니다.
+> **독립 연구 공개판** · `classicmate-h1`은 **ClassicMate H1**의 공개 저장소입니다. H1은 제한된 명제 혼 절(definite Horn clause) 규칙을 표현하고 독립적으로 증명서와 반례를 검증하는 언어이며, 선택적으로 Lean 4 커널에서 재검증할 수 있습니다. 본 프로젝트는 Lean FRO와 소속·제휴 관계가 없으며 공식 Lean 후속 버전을 배포하지 않습니다.
 
 [ClassicMate 공식 사이트 (classicmate.app)](https://classicmate.app) · [English](README.md) · [문법과 검증 명세](SPEC.md) · [형식 증명](Horn.lean) · [라이선스](LICENSE) · [상업용 라이선스 안내](COMMERCIAL.md) · [공개 배포 키트](docs/LAUNCH_KIT.md)
 
@@ -68,11 +68,20 @@ python3 -B -m unittest -v
 python3 -B verify_lean.py
 (cd rust && RUSTFLAGS="-D warnings" cargo test)
 python3 -B scripts/verify_release.py
+python3 -B math_proofs/verify_math_h1.py
+python3 -B frontier_audit/h1_erh/verify_frontier_h1.py
+python3 -B frontier_audit/zero_axiom_lean/verify_zero_axiom.py
+python3 -B frontier_audit/dec11_manifest/audit_dec11_manifest.py
 ```
 
 - **Python 검증**: 엄격한 JSON 파싱, 심볼릭 링크 거부, 재검증 문장 무결성, CLI 동작 및 6,144건 진리표 전수 대조(`ENTAILS 4,736`, `DOES_NOT_ENTAIL 1,408`, 오차 `0`).
 - **Rust 교차 검증**: 모든 예제 `.h1`/`.json`/`.lean` 바이트 일치 및 6,144건 진리표 독립 대조.
 - **Lean 4 재검증**: [Horn.lean](Horn.lean) 정리 4개(`walk_sound`, `proof_sound`, `counterexample_sound`, `exclusive`)와 예제 4종 검증, `#print axioms` 허용 공리(`propext`, `Quot.sound`, `Classical.choice`) 검사, 적대적 변조 4건(빈 증명, 거짓 반례, 간접 커스텀 공리 백도어, `sorryAx`) 거부 확인.
+- **고전 수학 및 2026년 12월 프론티어 공개 감사 키트 (`math_proofs/`, `frontier_audit/`)**:
+  - 유한 고전 수학 정리 5건 ([math_proofs/](math_proofs/verify_math_h1.py)).
+  - ERH 블루프린트 및 12월 11일 12대 난제 H1 증명서·최소 필요성 반례 23건 ([frontier_audit/h1_erh/](frontier_audit/h1_erh/verify_frontier_h1.py)).
+  - 공리 0개 bare-`prelude` Lean 4.34.1 ERH 핵심 정리 16건 ([frontier_audit/zero_axiom_lean/](frontier_audit/zero_axiom_lean/verify_zero_axiom.py)).
+  - 순수 Python 표준 라이브러리 기반 12월 11일 12대 난제 Comparator 매니페스트 감사 스크립트 (4/12 명세 누락, 0/27 외부 체커 미적용, `ATG` 11/11 하위 영향 재현, [frontier_audit/dec11_manifest/](frontier_audit/dec11_manifest/audit_dec11_manifest.py)).
 
 ## 신뢰 경계
 

@@ -1,0 +1,34 @@
+# Ideal (4) + (6) in Z/12Z: generators 0, 4, 6 and closure under +4 mod 12 and +6 mod 12.
+fact gen0 I0
+fact gen4 I4
+fact gen6 I6
+infer add4_0 I0 -> I4
+infer add6_0 I0 -> I6
+infer add4_1 I1 -> I5
+infer add6_1 I1 -> I7
+infer add4_2 I2 -> I6
+infer add6_2 I2 -> I8
+infer add4_3 I3 -> I7
+infer add6_3 I3 -> I9
+infer add4_4 I4 -> I8
+infer add6_4 I4 -> I10
+infer add4_5 I5 -> I9
+infer add6_5 I5 -> I11
+infer add4_6 I6 -> I10
+infer add6_6 I6 -> I0
+infer add4_7 I7 -> I11
+infer add6_7 I7 -> I1
+infer add4_8 I8 -> I0
+infer add6_8 I8 -> I2
+infer add4_9 I9 -> I1
+infer add6_9 I9 -> I3
+infer add4_10 I10 -> I2
+infer add6_10 I10 -> I4
+infer add4_11 I11 -> I3
+infer add6_11 I11 -> I5
+infer ev02 I0 I2 -> Ev02
+infer ev024 Ev02 I4 -> Ev024
+infer ev0246 Ev024 I6 -> Ev0246
+infer ev02468 Ev0246 I8 -> Ev02468
+infer ev_all Ev02468 I10 -> EvenIdeal2
+query I1

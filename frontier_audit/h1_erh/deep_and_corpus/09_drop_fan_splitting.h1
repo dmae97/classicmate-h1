@@ -1,0 +1,16 @@
+fact f_pp ProbePropagation
+fact f_dt DepthTransfer
+fact f_pr ProbesRulebook
+fact f_mlb MirrorAndLowBounds
+fact f_frl FiniteReadLaw
+fact f_cu ClockUpgrade
+fact f_dci DigitSumCarryInduction
+infer l1 FanBinary -> FanSplitting
+infer l2 ProbePropagation DepthTransfer -> PulsePropagation
+infer l3 PulsePropagation ProbesRulebook -> PulseSaturation
+infer l4 FanSplitting PulseSaturation -> SplitSaturatedPulse
+infer l5 SplitSaturatedPulse MirrorAndLowBounds -> ResonancePulse
+infer l6 ResonancePulse FiniteReadLaw -> ReadablePulse
+infer l7 ReadablePulse ClockUpgrade -> ClockDigitCircuits
+infer l8 ClockDigitCircuits DigitSumCarryInduction -> GainLowerBoundUnbounded
+query GainLowerBoundUnbounded

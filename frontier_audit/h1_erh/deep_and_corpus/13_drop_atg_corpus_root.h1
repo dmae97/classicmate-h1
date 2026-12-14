@@ -1,0 +1,10 @@
+infer c1 ATG -> VojtaCore
+infer c2 VojtaCore -> ABCVerified
+infer c3 VojtaCore -> ZilberPinkVerified
+infer c4 ATG -> SchanuelVerified
+infer c5 ATG -> ERHVerified
+infer c6 ABCVerified ZilberPinkVerified -> Family383Done
+infer c7 SchanuelVerified ERHVerified -> TranscERHDone
+infer c8 Family383Done TranscERHDone -> AllCoveredFamilies
+infer c9 LeanBuildCompiles MumfordTateComparatorSpec -> MumfordTateSpecAudited
+query AllCoveredFamilies

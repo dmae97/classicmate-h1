@@ -1,8 +1,8 @@
-# ClassicMate H1 (LEAN-5) · Independent Proof Certificate Checker for Lean 4
+# ClassicMate H1 (`classicmate-h1`) · Independent Proof Certificate Checker for Lean 4
 
-> **Published by [ClassicMate](https://classicmate.app)** · Website: **https://classicmate.app**
+> **Published by [ClassicMate](https://classicmate.app)** · Website: **https://classicmate.app** · Repo: **https://github.com/dmae97/classicmate-h1**
 >
-> **Independent research preview · RC1** · `LEAN-5` is the repository label for **ClassicMate H1**, a minimal definite-Horn rule language and independent proof certificate checker with optional replay in the Lean 4 proof assistant. This project is independent of Lean FRO and is not an official Lean language release.
+> **Independent research release** · `classicmate-h1` is the public repository for **ClassicMate H1**, a minimal definite-Horn rule language and independent proof/countermodel certificate checker with optional replay in the Lean 4 proof assistant. This project is independent of Lean FRO and is not an official Lean language release.
 
 [ClassicMate (classicmate.app)](https://classicmate.app) · [한국어](README.ko.md) · [Specification](SPEC.md) · [Formal Proofs](Horn.lean) · [License](LICENSE) · [Commercial Licensing](COMMERCIAL.md) · [Launch Kit](docs/LAUNCH_KIT.md)
 
@@ -71,11 +71,20 @@ python3 -B -m unittest -v
 python3 -B verify_lean.py
 (cd rust && RUSTFLAGS="-D warnings" cargo test)
 python3 -B scripts/verify_release.py
+python3 -B math_proofs/verify_math_h1.py
+python3 -B frontier_audit/h1_erh/verify_frontier_h1.py
+python3 -B frontier_audit/zero_axiom_lean/verify_zero_axiom.py
+python3 -B frontier_audit/dec11_manifest/audit_dec11_manifest.py
 ```
 
 - **Python suite**: validates parsing, strict JSON decoding, symlink refusal, statement integrity, CLI exit codes, and all **6,144** truth-table cases (`4,736 ENTAILS`, `1,408 DOES_NOT_ENTAIL`, `0` mismatches).
 - **Rust suite**: independently verifies byte-for-byte parity on all examples, strict JSON rejection, and the same **6,144** truth-table cases.
 - **Lean 4 replay (`verify_lean.py`)**: compiles [Horn.lean](Horn.lean) with `-DwarningAsError=true`, verifies all four examples, checks `#print axioms` strictly against `{propext, Quot.sound, Classical.choice}`, and confirms rejection of four adversarial corruptions (empty proof, bogus countermodel, indirect custom axiom backdoor, and `sorryAx`).
+- **Classical math & December 2026 frontier audit kit (`math_proofs/`, `frontier_audit/`)**:
+  - 5 finite classical math theorems ([math_proofs/](math_proofs/verify_math_h1.py): Schur $S(2)=4$, Bézout ideal in $\mathbb{Z}/12\mathbb{Z}$, divisibility lattice $D_{36}$).
+  - 23 ERH blueprint and December 11, 2026 twelve-conjecture H1 certificates & minimal necessity countermodels ([frontier_audit/h1_erh/](frontier_audit/h1_erh/verify_frontier_h1.py)).
+  - 16 bare-`prelude` zero-axiom Lean 4.34.1 ERH core theorems ([frontier_audit/zero_axiom_lean/](frontier_audit/zero_axiom_lean/verify_zero_axiom.py)).
+  - Standalone pure-stdlib December 11, 2026 twelve-conjecture Comparator manifest audit reproducing the 4/12 (33.3%) headline coverage gap, 0/27 default external checker flags, and 11/11 (100%) `ATG` downstream dependency blast radius ([frontier_audit/dec11_manifest/](frontier_audit/dec11_manifest/audit_dec11_manifest.py)).
 
 ## Trust boundary
 

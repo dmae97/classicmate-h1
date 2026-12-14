@@ -1,0 +1,37 @@
+[
+  {
+    "name": "schur_s2_5_unsat",
+    "verdict": "ENTAILS",
+    "sha256": "927c768211c67fc40a7fec40cd7bc63530dfe6c5b2f92815e7f63835cfed6616",
+    "detail": "7 proof steps",
+    "lean_axioms": "'Replay.verdict' depends on axioms: [propext, Classical.choice, Quot.sound]"
+  },
+  {
+    "name": "schur_s2_4_witness",
+    "verdict": "DOES_NOT_ENTAIL",
+    "sha256": "b92c1212477a47a6d98b1e31950abed40fa9da85ed5ef35945185d6310524165",
+    "detail": "4 true atoms: ['B2', 'B3', 'R1', 'R4']",
+    "lean_axioms": "'Replay.verdict' depends on axioms: [propext, Quot.sound]"
+  },
+  {
+    "name": "bezout_z12_ideal",
+    "verdict": "ENTAILS",
+    "sha256": "26ac05a225e4d7bc4d937fee30a1b0b8c685396a42061ad25f9fa0c2e5ea9dd9",
+    "detail": "11 proof steps",
+    "lean_axioms": "'Replay.verdict' depends on axioms: [propext, Classical.choice, Quot.sound]"
+  },
+  {
+    "name": "bezout_z12_proper",
+    "verdict": "DOES_NOT_ENTAIL",
+    "sha256": "1554910f0f0965595095ae7038876fc744f8f0f425f10e02cfeffa30252b7307",
+    "detail": "11 true atoms: ['Ev02', 'Ev024', 'Ev0246', 'Ev02468', 'EvenIdeal2', 'I0', 'I10', 'I2', 'I4', 'I6', 'I8']",
+    "lean_axioms": "'Replay.verdict' depends on axioms: [propext, Quot.sound]"
+  },
+  {
+    "name": "lattice_d36_gcd_lcm",
+    "verdict": "ENTAILS",
+    "sha256": "bb2d7fe203b67dc03f3c90427720b7f71eeac5231dc7d2307429168d83798a13",
+    "detail": "16 proof steps",
+    "lean_axioms": "'Replay.verdict' depends on axioms: [propext, Classical.choice, Quot.sound]"
+  }
+]

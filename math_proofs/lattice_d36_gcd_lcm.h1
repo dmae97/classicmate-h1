@@ -1,0 +1,67 @@
+# Divisibility lattice D_36: Hasse covers, reflexivity, transitivity, gcd(12,18)=6, lcm(12,18)=36.
+fact refl_1 D_1_1
+fact refl_2 D_2_2
+fact refl_3 D_3_3
+fact refl_4 D_4_4
+fact refl_6 D_6_6
+fact refl_9 D_9_9
+fact refl_12 D_12_12
+fact refl_18 D_18_18
+fact refl_36 D_36_36
+fact cov_1_2 D_1_2
+fact cov_1_3 D_1_3
+fact cov_2_4 D_2_4
+fact cov_2_6 D_2_6
+fact cov_3_6 D_3_6
+fact cov_3_9 D_3_9
+fact cov_4_12 D_4_12
+fact cov_6_12 D_6_12
+fact cov_6_18 D_6_18
+fact cov_9_18 D_9_18
+fact cov_12_36 D_12_36
+fact cov_18_36 D_18_36
+infer tr_1_2_4 D_1_2 D_2_4 -> D_1_4
+infer tr_1_2_6 D_1_2 D_2_6 -> D_1_6
+infer tr_1_2_12 D_1_2 D_2_12 -> D_1_12
+infer tr_1_2_18 D_1_2 D_2_18 -> D_1_18
+infer tr_1_2_36 D_1_2 D_2_36 -> D_1_36
+infer tr_1_3_6 D_1_3 D_3_6 -> D_1_6
+infer tr_1_3_9 D_1_3 D_3_9 -> D_1_9
+infer tr_1_3_12 D_1_3 D_3_12 -> D_1_12
+infer tr_1_3_18 D_1_3 D_3_18 -> D_1_18
+infer tr_1_3_36 D_1_3 D_3_36 -> D_1_36
+infer tr_1_4_12 D_1_4 D_4_12 -> D_1_12
+infer tr_1_4_36 D_1_4 D_4_36 -> D_1_36
+infer tr_1_6_12 D_1_6 D_6_12 -> D_1_12
+infer tr_1_6_18 D_1_6 D_6_18 -> D_1_18
+infer tr_1_6_36 D_1_6 D_6_36 -> D_1_36
+infer tr_1_9_18 D_1_9 D_9_18 -> D_1_18
+infer tr_1_9_36 D_1_9 D_9_36 -> D_1_36
+infer tr_1_12_36 D_1_12 D_12_36 -> D_1_36
+infer tr_1_18_36 D_1_18 D_18_36 -> D_1_36
+infer tr_2_4_12 D_2_4 D_4_12 -> D_2_12
+infer tr_2_4_36 D_2_4 D_4_36 -> D_2_36
+infer tr_2_6_12 D_2_6 D_6_12 -> D_2_12
+infer tr_2_6_18 D_2_6 D_6_18 -> D_2_18
+infer tr_2_6_36 D_2_6 D_6_36 -> D_2_36
+infer tr_2_12_36 D_2_12 D_12_36 -> D_2_36
+infer tr_2_18_36 D_2_18 D_18_36 -> D_2_36
+infer tr_3_6_12 D_3_6 D_6_12 -> D_3_12
+infer tr_3_6_18 D_3_6 D_6_18 -> D_3_18
+infer tr_3_6_36 D_3_6 D_6_36 -> D_3_36
+infer tr_3_9_18 D_3_9 D_9_18 -> D_3_18
+infer tr_3_9_36 D_3_9 D_9_36 -> D_3_36
+infer tr_3_12_36 D_3_12 D_12_36 -> D_3_36
+infer tr_3_18_36 D_3_18 D_18_36 -> D_3_36
+infer tr_4_12_36 D_4_12 D_12_36 -> D_4_36
+infer tr_6_12_36 D_6_12 D_12_36 -> D_6_36
+infer tr_6_18_36 D_6_18 D_18_36 -> D_6_36
+infer tr_9_18_36 D_9_18 D_18_36 -> D_9_36
+infer cd6 D_6_12 D_6_18 -> CommonDiv6
+infer max_cd12 D_1_6 D_2_6 -> MaxCD12
+infer max_cd123 MaxCD12 D_3_6 -> MaxCD123
+infer gcd_ok CommonDiv6 MaxCD123 -> Gcd12_18_Eq_6
+infer cm36 D_12_36 D_18_36 -> CommonMul36
+infer lcm_ok CommonMul36 D_36_36 -> Lcm12_18_Eq_36
+infer lattice_thm Gcd12_18_Eq_6 Lcm12_18_Eq_36 -> LatticeD36GcdLcmTheorem
+query LatticeD36GcdLcmTheorem
