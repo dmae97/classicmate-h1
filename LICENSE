@@ -1,0 +1,78 @@
+ClassicMate Noncommercial License 1.0
+LicenseRef-ClassicMate-NC-1.0
+
+1. Scope
+
+"ClassicMate" means the licensor offering this release under this name.
+"Materials" means the code, examples, tests and documentation distributed
+by ClassicMate with this license, only to the extent of the rights that
+ClassicMate is entitled to license. "You" means the person or entity
+exercising the permissions below. If you act for an organization, its
+purpose counts in determining whether the use is commercial.
+
+2. Free noncommercial permission
+
+Subject to these terms, ClassicMate grants you a worldwide, royalty-free,
+nonexclusive license to use, run, reproduce, study, modify and share the
+Materials, including in modified form, solely for noncommercial purposes.
+Examples include personal learning, independent noncommercial research
+and noncommercial teaching. Section 3 takes priority for mixed purposes.
+When sharing, include this entire license, keep all existing attribution
+and rights notices, clearly identify your changes and their dates, and
+offer the covered Materials and your modifications to them under these
+same terms. Do not suggest that ClassicMate endorses a modified version.
+Each recipient receives these permissions for the original Materials
+directly from ClassicMate. You may not grant others commercial rights
+under this license.
+
+3. Commercial use requires a separate paid license
+
+No permission for commercial use is granted here. Commercial use means
+use in whole or in part for commercial advantage, monetary compensation
+or the business operations of a for-profit organization, whether direct
+or indirect, including use of a modified version. Examples include
+
+- evaluating or integrating the Materials for a commercial product,
+  service or business process, including internal tests and build systems,
+- operating a hosted service or API, including a free tier of a business,
+- selling, bundling, licensing or supplying them to a business customer,
+- paid consulting, customer pilots, contract work or paid training, and
+- training, testing or operating models for a commercial purpose.
+
+Before any such use, you must obtain a separate written commercial
+license from ClassicMate and pay ClassicMate the agreed license fees
+under its payment schedule. Only the written agreement sets the fees,
+permitted scope, duration and payment terms. Publication, access, a
+request for a quote or unilateral payment does not grant a commercial
+license. This document does not set a default fee or invoice anyone.
+
+4. Limits
+
+All rights outside this grant are reserved. No trademark, endorsement
+or patent rights are granted. External tools, including the Lean 4 proof
+assistant and Python, remain subject to their own terms. This license
+does not claim ownership of your inputs, facts or independently created
+outputs. Copied portions of the Materials in an output remain subject
+to their applicable terms. Commercial operation of the Materials is
+still covered by section 3.
+
+Nothing here restricts rights you have independently of this license,
+including under applicable law or separate platform permissions. No
+exclusive right to an abstract idea, algorithm or independently written
+implementation is asserted by this license.
+
+5. Termination and risk
+
+These permissions terminate automatically upon breach. If this happens,
+stop all uses that relied on these permissions. A compliant recipient's
+direct grant is unaffected by another person's breach. Sections 3 through
+5 continue to apply to the extent relevant after termination.
+
+To the extent permitted by law, the Materials are provided as is without
+warranty, including warranties of accuracy, fitness for a purpose, title
+or noninfringement. To that extent, ClassicMate is not liable for losses
+arising from the Materials or their use. No non-waivable liability or
+statutory protection is excluded. If a provision is unenforceable, the
+other provisions remain effective to the extent allowed by law.
+
+This English text controls over any explanatory summary.

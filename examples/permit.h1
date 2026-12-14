@@ -1,0 +1,5 @@
+# The atom names stand for claims supplied by the caller.
+fact suite TestsPassed
+fact signoff Reviewed
+infer allow TestsPassed Reviewed -> MayRelease
+query MayRelease

@@ -1,0 +1,48 @@
+name: ClassicMate H1 (LEAN-5) Verification CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  python-and-rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - name: Run Python unit tests and 6,144 truth-table oracle
+        run: python3 -B -m unittest -v
+      - name: Run Rust zero-dependency H1.2 checker tests and clippy
+        working-directory: rust
+        run: |
+          RUSTFLAGS="-D warnings" cargo test
+          cargo clippy --all-targets -- -D warnings
+          RUSTFLAGS="-D warnings" cargo build --release
+          ./target/release/h1-rs oracle
+      - name: Verify SHA256SUMS and Python-vs-Rust parity
+        run: python3 -B scripts/verify_release.py --skip-lean
+
+  lean4-replay:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install elan and pinned Lean 4 toolchain
+        run: |
+          curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
+      - name: Run Lean 4 formal proofs and adversarial replay verification
+        run: python3 -B verify_lean.py

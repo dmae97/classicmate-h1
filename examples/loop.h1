@@ -1,0 +1,5 @@
+# The second premise cannot be established by the loop itself.
+fact x A
+infer forward A B -> Goal
+infer back Goal -> B
+query Goal

@@ -1,0 +1,4 @@
+# Review evidence is absent. The policy alone cannot establish permission.
+fact suite TestsPassed
+infer allow TestsPassed Reviewed -> MayRelease
+query MayRelease

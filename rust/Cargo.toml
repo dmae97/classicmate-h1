@@ -1,0 +1,12 @@
+[package]
+name = "classicmate-h1"
+version = "0.1.0"
+edition = "2021"
+license = "LicenseRef-ClassicMate-NC-1.0"
+homepage = "https://classicmate.app"
+
+[[bin]]
+name = "h1-rs"
+path = "src/main.rs"
+
+[dependencies]

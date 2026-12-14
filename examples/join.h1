@@ -1,0 +1,7 @@
+# Both premises are grounded independently.
+fact x A
+fact y B
+infer left A -> X
+infer right B -> Y
+infer join X Y -> Goal
+query Goal

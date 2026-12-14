@@ -1,0 +1,271 @@
+"""Exercise the on-disk format, rule semantics, and independent truth tables."""
+
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+import h1
+
+HOME = Path(__file__).resolve().parent
+SAMPLES = HOME / "examples"
+
+
+def example(stem):
+    return h1.problem(h1.read_utf8(SAMPLES / (stem + ".h1")))
+
+
+def run_cli(*args):
+    return subprocess.run(
+        [sys.executable, "-B", HOME / "h1.py", *args],
+        check=False,
+        capture_output=True,
+        text=True,
+        timeout=10,
+    )
+
+
+class PublicTests(unittest.TestCase):
+    def test_samples(self):
+        for stem in ("permit", "missing", "join", "loop"):
+            task = example(stem)
+            cert = h1.decode(h1.read_utf8(SAMPLES / (stem + ".json")))
+            self.assertEqual(h1.produce(task), cert)
+            self.assertEqual(
+                h1.module(task, cert), h1.read_utf8(SAMPLES / (stem + ".lean"))
+            )
+            self.assertEqual("derive" in cert, stem in {"permit", "join"})
+
+    def test_digest_scope(self):
+        sample = h1.problem("fact a A\nfact b B\nquery B")
+        changed = h1.problem("fact b B\nfact a A\nquery B")
+        formatted = h1.problem("fact  a A # note\n fact b  B\n\nquery B\n")
+        self.assertEqual(sample.fingerprint(), formatted.fingerprint())
+        self.assertNotEqual(sample.fingerprint(), changed.fingerprint())
+        with self.assertRaises(ValueError):
+            h1.inspect(example("missing"), h1.produce(example("permit")))
+
+    def test_strict_json(self):
+        for raw in (
+            '{"h1":"a","h1":"a"}',
+            '{"x":1,"x":2}',
+            "NaN",
+            "Infinity",
+            "0.0",
+            "-0",
+            "1e0",
+            "1234",
+            "[] []",
+            "[" * 3000 + "]" * 3000,
+        ):
+            with self.subTest(raw=raw[:20]), self.assertRaises(ValueError):
+                h1.decode(raw)
+
+    def test_keys_and_types(self):
+        t = example("permit")
+        c = h1.produce(t)
+        for bad in (
+            None,
+            {},
+            [],
+            {"derive": c["derive"]},
+            {**c, "true": []},
+            {**c, "extra": 0},
+            {**c, "derive": None},
+            {**c, "derive": [{}]},
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                h1.inspect(t, bad)
+
+    def test_invalid_steps(self):
+        t = example("permit")
+        steps = h1.produce(t)["derive"]
+        bad_last = [
+            ["allow", 0, n] for n in (0, True, False, -1, 2, 9, 1.0, "1", None, [])
+        ]
+        bad_last += [
+            ["allow"],
+            ["allow", 0],
+            ["allow", 1, 0],
+            ["allow", 0, 1, 1],
+            ["absent", 0, 1],
+        ]
+        for proof in [
+            [],
+            steps[:-1],
+            [steps[0]] * 2,
+            [["allow", 0, 1]],
+            *(steps[:2] + [s] for s in bad_last),
+        ]:
+            with self.subTest(proof=proof), self.assertRaises(ValueError):
+                h1.inspect(t, {"h1": t.fingerprint(), "derive": proof})
+
+    def test_extraneous_step(self):
+        t = h1.problem("fact a A\nfact b B\nquery B")
+        with self.assertRaisesRegex(ValueError, "unused"):
+            h1.inspect(t, {"h1": t.fingerprint(), "derive": [["a"], ["b"]]})
+
+    def test_shared_premise(self):
+        t = h1.problem(
+            "fact a A\ninfer b A -> B\ninfer c A -> C\ninfer d B C -> D\nquery D"
+        )
+        self.assertEqual(
+            h1.produce(t)["derive"], [["a"], ["b", 0], ["c", 0], ["d", 1, 2]]
+        )
+        alt = [["a"], ["c", 0], ["b", 0], ["d", 2, 1]]
+        self.assertEqual(len(h1.inspect(t, {"h1": t.fingerprint(), "derive": alt})), 4)
+
+    def test_false_assignments(self):
+        t = example("loop")
+        for bad in (
+            [],
+            ["A", "A"],
+            ["A", "Goal"],
+            ["A", "B"],
+            ["A", "D"],
+            "A",
+            [True],
+            [["A"]],
+        ):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                h1.inspect(t, {"h1": t.fingerprint(), "true": bad})
+
+    def test_nonminimal_countermodel(self):
+        t = h1.problem("infer f A -> B\nquery C")
+        self.assertEqual(h1.produce(t)["true"], [])
+        self.assertEqual(
+            h1.inspect(t, {"h1": t.fingerprint(), "true": ["B"]}), frozenset({"B"})
+        )
+
+    def test_no_clauses_and_repeated_premises(self):
+        self.assertEqual(h1.produce(h1.problem("query Absent"))["true"], [])
+        t = h1.problem("infer both X X -> Y\nfact x X\nquery Y")
+        self.assertEqual(h1.produce(t)["derive"], [["x"], ["both", 0, 0]])
+
+    def test_invalid_problem(self):
+        for raw in (
+            "",
+            "query P\nquery Q",
+            "query P\nfact x X",
+            "fact x X\ninfer x X -> Y\nquery X",
+            "infer a -> X\nquery P",
+            "infer a P Q R -> X\nquery X",
+            "fact 2x X\nquery X",
+            "query " + "a" * 49,
+            "query Ω",
+            "query p-q",
+            "".join(f"fact x{i} A\n" for i in range(129)) + "query A",
+            "".join(f"fact x{i} X{i}\n" for i in range(96)) + "query Z",
+        ):
+            with self.subTest(raw=raw[:30]), self.assertRaises(ValueError):
+                h1.problem(raw)
+
+    def test_full_chain(self):
+        t = h1.problem(
+            "".join(f"infer r{i} X{i} -> X{i + 1}\n" for i in reversed(range(95)))
+            + "fact s X0\nquery X95"
+        )
+        self.assertEqual(len(h1.produce(t)["derive"]), 96)
+
+    def test_cli(self):
+        with tempfile.TemporaryDirectory() as temp:
+            out = Path(temp) / "Example.lean"
+            for s, expected in [("permit", "ENTAILS"), ("missing", "DOES_NOT_ENTAIL")]:
+                src = SAMPLES / (s + ".h1")
+                cert = SAMPLES / (s + ".json")
+                solved = run_cli("solve", src)
+                self.assertEqual(solved.returncode, 0)
+                self.assertEqual(
+                    json.loads(solved.stdout), h1.decode(h1.read_utf8(cert))
+                )
+                res = run_cli("check", src, cert)
+                self.assertEqual(res.returncode, 0)
+                self.assertEqual(res.stdout.split()[0], expected)
+            self.assertEqual(
+                run_cli(
+                    "check", src, SAMPLES / "permit.json", "--lean-out", out
+                ).returncode,
+                1,
+            )
+            self.assertFalse(out.exists())
+            self.assertEqual(
+                run_cli("check", src, cert, "--lean-out", out).returncode, 0
+            )
+            self.assertEqual(
+                run_cli("check", src, cert, "--lean-out", out).returncode, 1
+            )
+            self.assertEqual(out.read_bytes(), (SAMPLES / "missing.lean").read_bytes())
+            for b in (b"\xff", b"#" * 65537):
+                out.write_bytes(b)
+                with self.assertRaises(ValueError):
+                    h1.read_utf8(out)
+
+    def test_truth_tables(self):
+        # A bit in each column represents one of eight Boolean valuations.
+        col = {"A": 0xAA, "B": 0xCC, "C": 0xF0}
+        catalog = [(p, q) for p in ("", "A", "B", "C") for q in col if q != p] + [
+            ("AB", "C"),
+            ("BC", "A"),
+        ]
+        rows = []
+        for i, (premises, head) in enumerate(catalog):
+            body = 255
+            for a in premises:
+                body &= col[a]
+            clause = (
+                f"infer r{i} {' '.join(premises)} -> {head}"
+                if premises
+                else f"fact r{i} {head}"
+            )
+            rows.append((clause, (255 ^ body) | col[head]))
+        positive = negative = 0
+        for subset in range(1 << len(rows)):
+            models = 255
+            source = []
+            for j, (line, allowed) in enumerate(rows):
+                if subset & (1 << j):
+                    source.append(line)
+                    models &= allowed
+            for goal, truth in col.items():
+                expected = models & (255 ^ truth) == 0
+                t = h1.problem("\n".join([*source, "query " + goal]))
+                cert = h1.decode(json.dumps(h1.produce(t)))
+                verdict = h1.inspect(t, cert)
+                self.assertEqual(isinstance(verdict, tuple), expected, (subset, goal))
+                if expected:
+                    positive += 1
+                else:
+                    val = sum(1 << j for j, a in enumerate(col) if a in verdict)
+                    self.assertTrue((1 << val) & models & (255 ^ truth))
+                    negative += 1
+        self.assertEqual((positive, negative), (4736, 1408))
+
+    def test_symlink_refusal_and_replay_statement_integrity(self):
+        t = example("permit")
+        c = h1.produce(t)
+        valid_lean = h1.module(t, c)
+        self.assertEqual(h1.verify_lean_source(t, c, valid_lean), valid_lean)
+        tampered = valid_lean.replace("Entails rules 0", "True")
+        with self.assertRaises(ValueError):
+            h1.verify_lean_source(t, c, tampered)
+
+        with tempfile.TemporaryDirectory() as temp:
+            tmp = Path(temp)
+            real = tmp / "permit.h1"
+            real.write_text(h1.read_utf8(SAMPLES / "permit.h1"), encoding="utf-8")
+            link = tmp / "link.h1"
+            link.symlink_to(real)
+            with self.assertRaises(ValueError):
+                h1.read_utf8(link)
+            out_link = tmp / "out.lean"
+            out_link.symlink_to(tmp / "nonexistent.lean")
+            self.assertEqual(
+                run_cli("check", real, SAMPLES / "permit.json", "--lean-out", out_link).returncode,
+                1,
+            )
+
+
+if __name__ == "__main__":
+    unittest.main()
