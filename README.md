@@ -1,5 +1,7 @@
 # ClassicMate H1 (`classicmate-h1`) · Independent Proof Certificate Checker for Lean 4
 
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25383515.svg)](https://doi.org/10.5281/zenodo.25383515)
+
 > **Published by [ClassicMate](https://classicmate.app)** · Website: **https://classicmate.app** · Repo: **https://github.com/dmae97/classicmate-h1**
 >
 > **Independent research release** · `classicmate-h1` is the public repository for **ClassicMate H1**, a minimal definite-Horn rule language and independent proof/countermodel certificate checker with optional replay in the Lean 4 proof assistant. This project is independent of Lean FRO and is not an official Lean language release.
@@ -89,6 +91,12 @@ python3 -B frontier_audit/dec11_manifest/audit_dec11_manifest.py
 ## Trust boundary
 
 [Horn.lean](Horn.lean) formally proves soundness for accepted derivations (`proof_sound`), soundness for accepted countermodels (`counterexample_sound`), and mutual exclusion (`exclusive`) over abstract rule lists. Lean 4 rechecks the exported data and reports axioms. Input parsing, JSON decoding, SHA-256 hashing, file binding, baseline search completeness, and the real-world truth of caller-supplied facts lie outside the formal theorems. This release is a focused certificate checker for definite propositional Horn clauses and makes no claim to replace general-purpose mathematics libraries.
+
+## Citation
+
+Archived on Zenodo. To cite every version, use the concept DOI
+[10.5281/zenodo.25383515](https://doi.org/10.5281/zenodo.25383515).
+For v0.1.1 specifically, use [10.5281/zenodo.25383516](https://doi.org/10.5281/zenodo.25383516).
 
 ## License & Commercial Use
 
