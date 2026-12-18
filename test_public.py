@@ -280,5 +280,31 @@ class PublicTests(unittest.TestCase):
         )
 
 
+class ZenodoMetadataTests(unittest.TestCase):
+    """`.zenodo.json` drives the permanent DOI record, so it is checked like code."""
+
+    def setUp(self):
+        self.meta = json.loads((HOME / ".zenodo.json").read_text(encoding="utf-8"))
+
+    def test_required_fields(self):
+        self.assertEqual(self.meta["upload_type"], "software")
+        self.assertEqual(self.meta["access_right"], "open")
+        self.assertTrue(self.meta["title"].strip())
+        self.assertTrue(self.meta["description"].strip())
+        self.assertTrue(self.meta["creators"])
+        for creator in self.meta["creators"]:
+            self.assertTrue(creator["name"].strip())
+
+    def test_license_is_noncommercial_not_an_open_default(self):
+        # Without an explicit id Zenodo guesses from LICENSE; this repo is NC-only.
+        self.assertEqual(self.meta["license"], "other-nc")
+
+    def test_release_tag_is_the_single_version_source(self):
+        # Zenodo falls back to the release tag, so the tag and Cargo.toml must match.
+        self.assertNotIn("version", self.meta)
+        cargo = (HOME / "rust" / "Cargo.toml").read_text(encoding="utf-8")
+        self.assertRegex(cargo, r'(?m)^version = "\d+\.\d+\.\d+"$')
+
+
 if __name__ == "__main__":
     unittest.main()

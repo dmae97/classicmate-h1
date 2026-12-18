@@ -1,0 +1,24 @@
+{
+  "title": "ClassicMate H1: Independent Proof Certificate Checker for Lean 4",
+  "upload_type": "software",
+  "description": "<p>ClassicMate H1 is a minimal definite-Horn rule language with an independent proof and countermodel certificate checker. Every query receives one of two mutually exclusive certificates: a derivation (ENTAILS), given as an explicit acyclic proof DAG, or a countermodel (DOES_NOT_ENTAIL), given as a valuation that satisfies every rule while leaving the query false.</p><p>Accepted certificates can be rechecked independently by a pure-stdlib Python reference checker, a zero-dependency Rust native checker, and optional replay in Lean 4.</p>",
+  "creators": [
+    {
+      "name": "ClassicMate"
+    }
+  ],
+  "access_right": "open",
+  "license": "other-nc",
+  "keywords": [
+    "Horn clauses",
+    "proof certificates",
+    "countermodels",
+    "Lean 4",
+    "formal verification",
+    "independent checker",
+    "Rust",
+    "Python"
+  ],
+  "language": "eng",
+  "notes": "Source available under the ClassicMate Noncommercial License 1.0 (see LICENSE). Commercial use requires a separate license: https://classicmate.app"
+}
