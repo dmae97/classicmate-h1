@@ -266,6 +266,19 @@ class PublicTests(unittest.TestCase):
                 1,
             )
 
+    def test_non_str_inputs_are_value_errors(self):
+        for bad in (None, 123, b"fact a A\nquery A\n", ["fact a A"]):
+            with self.assertRaises(ValueError):
+                h1.problem(bad)
+            with self.assertRaises(ValueError):
+                h1.decode(bad)
+
+    def test_lean_out_flag_cannot_swallow_another_flag(self):
+        self.assertEqual(
+            run_cli("check", SAMPLES / "permit.h1", SAMPLES / "permit.json", "--lean-out", "--unknown-flag").returncode,
+            2,
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

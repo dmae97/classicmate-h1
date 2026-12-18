@@ -5,3 +5,5 @@ build/
 rust/target/
 .DS_Store
 *.tmp
+.hypothesis/
+evidence/

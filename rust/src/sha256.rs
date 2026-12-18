@@ -89,7 +89,9 @@ pub fn digest(data: &[u8]) -> [u8; 32] {
         block = [0u8; 64];
     }
 
-    let bit_len = (data.len() as u64).wrapping_mul(8);
+    let bit_len = (data.len() as u64)
+        .checked_mul(8)
+        .expect("message exceeds SHA-256 bit-length limit");
     block[56..64].copy_from_slice(&bit_len.to_be_bytes());
     compress(&mut state, &block);
 
@@ -148,6 +150,27 @@ mod tests {
         assert_eq!(
             hex_digest(&[b'a'; 64]),
             "ffe054fe7ae0cb6dc65c3af9b61d5209f439851db43d0ba5997337df154668eb"
+        );
+        // Multi-block boundaries: 119, 120, 128, 1000, and 65,536 bytes (H1.2 64 KiB file limit).
+        assert_eq!(
+            hex_digest(&[b'a'; 119]),
+            "31eba51c313a5c08226adf18d4a359cfdfd8d2e816b13f4af952f7ea6584dcfb"
+        );
+        assert_eq!(
+            hex_digest(&[b'a'; 120]),
+            "2f3d335432c70b580af0e8e1b3674a7c020d683aa5f73aaaedfdc55af904c21c"
+        );
+        assert_eq!(
+            hex_digest(&[b'a'; 128]),
+            "6836cf13bac400e9105071cd6af47084dfacad4e5e302c94bfed24e013afb73e"
+        );
+        assert_eq!(
+            hex_digest(&[b'a'; 1000]),
+            "41edece42d63e8d9bf515a9ba6932e1c20cbc9f5a5d134645adb5db1b9737ea3"
+        );
+        assert_eq!(
+            hex_digest(&vec![b'a'; 65_536]),
+            "bf718b6f653bebc184e1479f1935b8da974d701b893afcf49e701f3e2f9f9c5a"
         );
     }
 
