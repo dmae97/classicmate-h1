@@ -93,6 +93,33 @@ theorem exclusive {rules : List Rule} {goal : Nat} {steps : List Rule} {v : Nat 
     (c : counterexample rules goal v = true) : False :=
   counterexample_sound c (proof_sound p)
 
+/-- Widening the seen atom set preserves walk acceptance: `walk` is monotone in `seen`. -/
+theorem walk_monotonic_seen {rules : List Rule} {goal : Nat} (steps : List Rule)
+    (seen1 seen2 : List Nat) (sub : ∀ a ∈ seen1, a ∈ seen2)
+    (ok : walk rules goal steps seen1 = true) : walk rules goal steps seen2 = true := by
+  induction steps generalizing seen1 seen2 with
+  | nil =>
+    unfold walk at ok ⊢
+    exact decide_eq_true (sub goal (of_decide_eq_true ok))
+  | cons r rest ih =>
+    unfold walk at ok ⊢
+    split at ok
+    · rename_i hmem
+      simp only [hmem, ite_true]
+      split at ok
+      · rename_i hready
+        have hready2 : r.premises.all (fun a => decide (a ∈ seen2)) = true :=
+          List.all_eq_true.mpr (fun a ha =>
+            decide_eq_true (sub a (of_decide_eq_true (List.all_eq_true.mp hready a ha))))
+        simp only [hready2, ite_true]
+        apply ih (r.conclusion :: seen1) (r.conclusion :: seen2) _ ok
+        intro a ha
+        cases List.mem_cons.mp ha with
+        | inl heq => exact heq ▸ List.mem_cons_self
+        | inr htail => exact List.mem_cons_of_mem _ (sub a htail)
+      · cases ok
+    · cases ok
+
 -- Facts 0 and 1 jointly imply 2. The clause 2 → 0 cannot bootstrap a proof.
 def tiny : List Rule := [⟨[],0⟩, ⟨[],1⟩, ⟨[0,1],2⟩, ⟨[2],0⟩]
 example : accepts tiny 2 [⟨[],0⟩, ⟨[],1⟩, ⟨[0,1],2⟩] = true := by decide
@@ -105,5 +132,6 @@ example : counterexample (tiny.drop 1) 2 (fun i => i == 1) = true := by decide
 #print axioms proof_sound
 #print axioms counterexample_sound
 #print axioms exclusive
+#print axioms walk_monotonic_seen
 
 end Horn

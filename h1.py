@@ -52,6 +52,8 @@ def read_utf8(path):
 
 def problem(text):
     """Parse once. Preserve rule order for binding and exporting the exact input."""
+    if not isinstance(text, str):
+        raise ValueError("expected problem source string")
     rows = []
     end = None
     ids = set()
@@ -84,6 +86,9 @@ def problem(text):
 
 
 def decode(text):
+    if not isinstance(text, str):
+        raise ValueError("expected JSON string")
+
     def unique(pairs):
         fields = dict(pairs)
         if len(fields) != len(pairs):
