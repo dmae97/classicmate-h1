@@ -3,6 +3,7 @@ __pycache__/
 build/
 *.olean
 rust/target/
+evidence/
 .DS_Store
 *.tmp
 .hypothesis/

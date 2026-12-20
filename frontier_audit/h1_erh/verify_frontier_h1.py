@@ -7,7 +7,6 @@ DOES_NOT_ENTAIL verdicts, checked-in JSON/Lean artifacts, and optional Lean 4 Ho
 from __future__ import annotations
 
 import argparse
-import json
 import os
 import subprocess
 import sys
@@ -16,6 +15,12 @@ from tempfile import TemporaryDirectory
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+import h1
+import verify_lean
+
 H1_PY = ROOT / "h1.py"
 H1_RS = ROOT / "rust" / "target" / "release" / "h1-rs"
 
@@ -67,7 +72,9 @@ def main() -> None:
 
     use_rust = not args.skip_rust and H1_RS.is_file()
     if not args.skip_rust and not H1_RS.is_file():
-        raise SystemExit(f"Missing compiled Rust checker at {H1_RS}; build via 'cd rust && cargo build --release' or pass --skip-rust")
+        raise SystemExit(
+            f"Missing compiled Rust checker at {H1_RS}; build via 'cd rust && cargo build --release' or pass --skip-rust"
+        )
 
     suites = [
         (HERE / "top_level", EXPECTED_TOP_LEVEL),
@@ -91,6 +98,7 @@ def main() -> None:
             )
 
         checked = 0
+        top_level_live: list[dict[str, object]] = []
         for suite_dir, cases in suites:
             for stem, expected_verdict, expected_steps in cases:
                 h1_path = suite_dir / f"{stem}.h1"
@@ -98,7 +106,7 @@ def main() -> None:
                 lean_path = suite_dir / f"{stem}.lean"
 
                 py_solve = run_cmd([sys.executable, "-B", str(H1_PY), "solve", str(h1_path)], ROOT).strip()
-                saved_json = json_path.read_text(encoding="utf-8").strip()
+                saved_json = h1.read_utf8(json_path).strip()
                 if py_solve != saved_json:
                     raise SystemExit(f"Checked-in JSON mismatch on {suite_dir.name}/{stem}")
 
@@ -109,33 +117,85 @@ def main() -> None:
 
                 gen_lean = work / f"{suite_dir.name}_{stem}.lean"
                 py_chk = run_cmd(
-                    [sys.executable, "-B", str(H1_PY), "check", str(h1_path), str(json_path), "--lean-out", str(gen_lean)],
+                    [
+                        sys.executable,
+                        "-B",
+                        str(H1_PY),
+                        "check",
+                        str(h1_path),
+                        str(json_path),
+                        "--lean-out",
+                        str(gen_lean),
+                    ],
                     ROOT,
                 ).strip()
                 if use_rust:
-                    rs_chk = run_cmd([str(H1_RS), "check", str(h1_path), str(json_path)], ROOT).strip()
+                    gen_lean_rs = work / f"{suite_dir.name}_{stem}_rs.lean"
+                    rs_chk = run_cmd(
+                        [
+                            str(H1_RS),
+                            "check",
+                            str(h1_path),
+                            str(json_path),
+                            "--lean-out",
+                            str(gen_lean_rs),
+                        ],
+                        ROOT,
+                    ).strip()
                     if rs_chk != py_chk:
                         raise SystemExit(f"Python vs Rust check mismatch on {suite_dir.name}/{stem}")
+                    if gen_lean.read_bytes() != gen_lean_rs.read_bytes():
+                        raise SystemExit(f"Python vs Rust Lean module mismatch on {suite_dir.name}/{stem}")
 
-                verdict, _digest = py_chk.split()
+                verdict, digest = py_chk.split()
                 if verdict != expected_verdict:
                     raise SystemExit(f"Verdict mismatch on {stem}: got {verdict}, expected {expected_verdict}")
 
-                cert = json.loads(py_solve)
+                cert = h1.decode(py_solve)
                 actual_steps = len(cert.get("derive", []))
                 if actual_steps != expected_steps:
                     raise SystemExit(f"Step count mismatch on {stem}: got {actual_steps}, expected {expected_steps}")
 
-                if gen_lean.read_text(encoding="utf-8") != lean_path.read_text(encoding="utf-8"):
+                if gen_lean.read_text(encoding="utf-8") != h1.read_utf8(lean_path):
                     raise SystemExit(f"Checked-in Lean replay mismatch on {suite_dir.name}/{stem}")
+
+                if suite_dir.name == "top_level":
+                    top_level_live.append(
+                        {
+                            "name": stem,
+                            "verdict": verdict,
+                            "sha256": digest,
+                            "steps": actual_steps,
+                            "countermodel_true_atoms": cert.get("true", []),
+                        }
+                    )
 
                 if not args.skip_lean:
                     log = run_cmd(["lean", "-DwarningAsError=true", str(gen_lean)], ROOT, env=clean_env)
                     if "sorryAx" in log or "warning:" in log:
                         raise SystemExit(f"Lean replay warning/sorry on {stem}:\n{log}")
+                    try:
+                        verify_lean.check_axiom_policy(["Replay.verdict"], log)
+                    except ValueError as err:
+                        raise SystemExit(f"Axiom policy failed on {stem}: {err}\n{log}") from err
+
                 checked += 1
 
-    print(f"FRONTIER_H1_OK ({checked}/23 certificates verified; rust={use_rust}; lean={not args.skip_lean})")
+        summary_path = HERE / "top_level" / "summary.json"
+        saved_summary = h1.decode(h1.read_utf8(summary_path))
+        if not isinstance(saved_summary, list) or len(saved_summary) != len(top_level_live):
+            raise SystemExit("Checked-in top_level/summary.json length mismatch")
+        for saved_row, live_row in zip(saved_summary, top_level_live):
+            for key in ("name", "verdict", "sha256", "steps", "countermodel_true_atoms"):
+                if saved_row.get(key) != live_row[key]:
+                    raise SystemExit(
+                        f"Checked-in top_level/summary.json mismatch on {live_row['name']}.{key}"
+                    )
+
+    print(
+        f"FRONTIER_H1_OK ({checked}/23 certificates verified; rust={use_rust}; "
+        f"lean={not args.skip_lean})"
+    )
 
 
 if __name__ == "__main__":

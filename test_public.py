@@ -1,6 +1,7 @@
 """Exercise the on-disk format, rule semantics, and independent truth tables."""
 
 import json
+import os
 import subprocess
 import sys
 import tempfile
@@ -66,7 +67,7 @@ class PublicTests(unittest.TestCase):
     def test_keys_and_types(self):
         t = example("permit")
         c = h1.produce(t)
-        for bad in (
+        invalid_certificates: tuple[object, ...] = (
             None,
             {},
             [],
@@ -75,16 +76,16 @@ class PublicTests(unittest.TestCase):
             {**c, "extra": 0},
             {**c, "derive": None},
             {**c, "derive": [{}]},
-        ):
+        )
+        for bad in invalid_certificates:
             with self.subTest(bad=bad), self.assertRaises(ValueError):
                 h1.inspect(t, bad)
 
     def test_invalid_steps(self):
         t = example("permit")
         steps = h1.produce(t)["derive"]
-        bad_last = [
-            ["allow", 0, n] for n in (0, True, False, -1, 2, 9, 1.0, "1", None, [])
-        ]
+        invalid_refs: tuple[object, ...] = (0, True, False, -1, 2, 9, 1.0, "1", None, [])
+        bad_last: list[list[object]] = [["allow", 0, n] for n in invalid_refs]
         bad_last += [
             ["allow"],
             ["allow", 0],
@@ -278,6 +279,137 @@ class PublicTests(unittest.TestCase):
             run_cli("check", SAMPLES / "permit.h1", SAMPLES / "permit.json", "--lean-out", "--unknown-flag").returncode,
             2,
         )
+
+    def test_abbreviated_lean_export_flag_is_rejected_without_writing(self):
+        with tempfile.TemporaryDirectory() as temp:
+            out = Path(temp) / "out.lean"
+            result = run_cli(
+                "check", SAMPLES / "permit.h1", SAMPLES / "permit.json", "--lean-o", out,
+            )
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertFalse(out.exists())
+
+    def test_repeated_lean_export_flag_is_rejected_without_writing(self):
+        with tempfile.TemporaryDirectory() as temp:
+            first = Path(temp) / "first.lean"
+            second = Path(temp) / "second.lean"
+            result = run_cli(
+                "check", SAMPLES / "permit.h1", SAMPLES / "permit.json",
+                "--lean-out", first, f"--lean-out={second}",
+            )
+            self.assertEqual(result.returncode, 2, result.stderr)
+            self.assertFalse(first.exists())
+            self.assertFalse(second.exists())
+
+
+
+    def test_failed_write_leaves_no_partial_file(self):
+        with tempfile.TemporaryDirectory() as temp:
+            out = Path(temp) / "out.lean"
+            # A lone surrogate fails inside stream.write, after O_EXCL created the file.
+            with self.assertRaises(UnicodeEncodeError):
+                h1._write_new_utf8(out, "theorem x\n\ud800")
+            self.assertFalse(out.exists(), "a failed write must not leave a partial artifact")
+            h1._write_new_utf8(out, "ok\n")  # path is reusable after the failure
+            self.assertEqual(out.read_text(encoding="utf-8"), "ok\n")
+
+    def test_input_rejections_name_the_offending_file(self):
+        """`check TASK CERT` must say which input failed, identically in Python and Rust."""
+        rust = HOME / "rust" / "target" / "release" / "h1-rs"
+        clis = {"python": [sys.executable, "-B", str(HOME / "h1.py")]}
+        if rust.exists():
+            clis["rust"] = [str(rust)]
+        task = HOME / "examples" / "permit.h1"
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            bad = {
+                "directory": root / "dir_cert",
+                "oversize": root / "big_cert.json",
+                "invalid_utf8": root / "latin1_cert.json",
+                "symlink": root / "link_cert.json",
+            }
+            bad["directory"].mkdir()
+            bad["oversize"].write_bytes(b" " * (64 * 1024 + 1))
+            bad["invalid_utf8"].write_bytes(b'{"h1":"\xff"}')
+            bad["symlink"].symlink_to(HOME / "examples" / "permit.json")
+            for label, cli in clis.items():
+                for kind, path in bad.items():
+                    with self.subTest(cli=label, kind=kind):
+                        proc = subprocess.run(
+                            [*cli, "check", str(task), str(path)], capture_output=True, text=True, check=False
+                        )
+                        self.assertEqual(proc.returncode, 1, proc.stderr)
+                        self.assertIn("REJECTED", proc.stderr)
+                        self.assertIn(path.name, proc.stderr, "error must name the failing input")
+
+    def test_blank_output_paths_are_rejected_without_creating_files(self):
+        """Empty or whitespace-only --lean-out values fail closed in every public CLI."""
+        rust = HOME / "rust" / "target" / "release" / "h1-rs"
+        clis = {"python": [sys.executable, "-B", str(HOME / "h1.py")]}
+        if rust.exists():
+            clis["rust"] = [str(rust)]
+        task, cert = HOME / "examples" / "permit.h1", HOME / "examples" / "permit.json"
+        for label, cli in clis.items():
+            for blank in ("", "   ", "\t"):
+                with self.subTest(cli=label, path=repr(blank)), tempfile.TemporaryDirectory() as temp:
+                    proc = subprocess.run(
+                        [*cli, "check", str(task), str(cert), f"--lean-out={blank}"],
+                        capture_output=True, text=True, check=False, cwd=temp,
+                    )
+                    self.assertEqual(proc.returncode, 1, proc.stdout + proc.stderr)
+                    self.assertIn("REJECTED", proc.stderr)
+                    self.assertEqual(os.listdir(temp), [], "no file may be created")
+
+    @unittest.skipUnless(os.name == "posix", "RLIMIT_FSIZE is POSIX-only")
+    def test_cli_write_failure_rejects_and_leaves_no_partial_file(self):
+        """Real entry points under a 0-byte file-size limit: REJECTED, exit 1, nothing left behind."""
+        rust = HOME / "rust" / "target" / "release" / "h1-rs"
+        clis = {"python": [sys.executable, "-B", str(HOME / "h1.py")]}
+        if rust.exists():
+            clis["rust"] = [str(rust)]
+        task, cert = HOME / "examples" / "permit.h1", HOME / "examples" / "permit.json"
+        for label, cli in clis.items():
+            with self.subTest(cli=label), tempfile.TemporaryDirectory() as temp:
+                out = Path(temp) / "out.lean"
+                proc = subprocess.run(
+                    ["sh", "-c", "trap '' XFSZ; ulimit -f 0; exec \"$@\"", "_",
+                     *cli, "check", str(task), str(cert), "--lean-out", str(out)],
+                    capture_output=True, text=True, check=False,
+                )
+                self.assertEqual(proc.returncode, 1, proc.stderr)
+                self.assertIn("REJECTED", proc.stderr)
+                self.assertFalse(out.exists(), f"{label} left a partial --lean-out file")
+
+    def test_tracked_python_imports_only_tracked_or_installed_modules(self):
+        """A clean checkout must run: tracked code may not import git-ignored local modules."""
+        import ast
+        import importlib.util
+
+        listed = subprocess.run(
+            ["git", "-C", HOME, "ls-files", "-z", "*.py"], capture_output=True, check=False
+        )
+        if listed.returncode != 0:
+            self.skipTest("not a git checkout")
+        tracked = [p for p in listed.stdout.decode("utf-8").split("\0") if p]
+        tracked_modules = {Path(p).stem for p in tracked}
+        offenders = []
+        for rel in tracked:
+            tree = ast.parse((HOME / rel).read_text(encoding="utf-8"), filename=rel)
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Import):
+                    names = [a.name for a in node.names]
+                elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+                    names = [node.module]
+                else:
+                    continue
+                for name in names:
+                    top = name.split(".")[0]
+                    if top in tracked_modules or top in sys.stdlib_module_names:
+                        continue
+                    local = HOME / (top + ".py")
+                    if local.exists() or importlib.util.find_spec(top) is None:
+                        offenders.append(f"{rel}:{node.lineno} imports {top}")
+        self.assertEqual(offenders, [], "imports that a fresh clone cannot resolve")
 
 
 class ZenodoMetadataTests(unittest.TestCase):

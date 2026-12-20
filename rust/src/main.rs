@@ -2,7 +2,7 @@ mod sha256;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::env;
-use std::fs::{self, File, OpenOptions};
+use std::fs::{self, OpenOptions};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
@@ -13,6 +13,112 @@ const MAX_ATOMS: usize = 96;
 const MAX_NAME_LEN: usize = 48;
 const MAX_JSON_DEPTH: usize = 3;
 const MAX_INT_DIGITS: usize = 3;
+
+#[cfg(all(
+    target_os = "linux",
+    any(
+        target_arch = "x86_64",
+        target_arch = "x86",
+        target_arch = "riscv64",
+        target_arch = "riscv32",
+        target_arch = "s390x",
+        target_arch = "loongarch64"
+    )
+))]
+const UNIX_O_NOFOLLOW: i32 = 0x20000;
+#[cfg(all(target_os = "linux", any(target_arch = "aarch64", target_arch = "arm")))]
+const UNIX_O_NOFOLLOW: i32 = 0x8000;
+#[cfg(all(
+    target_os = "linux",
+    any(target_arch = "powerpc", target_arch = "powerpc64")
+))]
+const UNIX_O_NOFOLLOW: i32 = 0x10000;
+#[cfg(all(
+    target_os = "linux",
+    any(
+        target_arch = "sparc",
+        target_arch = "sparc64",
+        target_arch = "mips",
+        target_arch = "mips64"
+    )
+))]
+const UNIX_O_NOFOLLOW: i32 = 0x20000;
+#[cfg(any(
+    target_os = "macos",
+    target_os = "freebsd",
+    target_os = "openbsd",
+    target_os = "netbsd",
+    target_os = "ios"
+))]
+const UNIX_O_NOFOLLOW: i32 = 0x0100;
+#[cfg(all(
+    unix,
+    not(any(
+        all(
+            target_os = "linux",
+            any(
+                target_arch = "x86_64",
+                target_arch = "x86",
+                target_arch = "riscv64",
+                target_arch = "riscv32",
+                target_arch = "s390x",
+                target_arch = "loongarch64",
+                target_arch = "aarch64",
+                target_arch = "arm",
+                target_arch = "powerpc",
+                target_arch = "powerpc64",
+                target_arch = "sparc",
+                target_arch = "sparc64",
+                target_arch = "mips",
+                target_arch = "mips64"
+            )
+        ),
+        target_os = "macos",
+        target_os = "freebsd",
+        target_os = "openbsd",
+        target_os = "netbsd",
+        target_os = "ios"
+    ))
+))]
+const UNIX_O_NOFOLLOW: i32 = 0;
+
+#[cfg(all(
+    target_os = "linux",
+    not(any(
+        target_arch = "sparc",
+        target_arch = "sparc64",
+        target_arch = "mips",
+        target_arch = "mips64"
+    ))
+))]
+const UNIX_O_NONBLOCK: i32 = 0x0800;
+#[cfg(all(
+    target_os = "linux",
+    any(target_arch = "sparc", target_arch = "sparc64")
+))]
+const UNIX_O_NONBLOCK: i32 = 0x4000;
+#[cfg(all(target_os = "linux", any(target_arch = "mips", target_arch = "mips64")))]
+const UNIX_O_NONBLOCK: i32 = 0x0080;
+#[cfg(any(
+    target_os = "macos",
+    target_os = "freebsd",
+    target_os = "openbsd",
+    target_os = "netbsd",
+    target_os = "ios"
+))]
+const UNIX_O_NONBLOCK: i32 = 0x0004;
+#[cfg(all(
+    unix,
+    not(any(
+        target_os = "linux",
+        target_os = "macos",
+        target_os = "freebsd",
+        target_os = "openbsd",
+        target_os = "netbsd",
+        target_os = "ios"
+    ))
+))]
+const UNIX_O_NONBLOCK: i32 = 0;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Clause {
@@ -175,20 +281,81 @@ fn push_json_string(out: &mut String, s: &str) {
     out.push('"');
 }
 
+fn reject_symlink_ancestors(path: &Path, label: &str) -> Result<PathBuf, String> {
+    // A blank name ("", "   ", "\t") is never an intended artifact path.
+    if path.as_os_str().to_string_lossy().trim().is_empty() {
+        return Err(format!("{label}: empty path"));
+    }
+    if fs::symlink_metadata(path).is_ok_and(|m| m.file_type().is_symlink()) {
+        return Err(format!("{}: symlinks are not permitted", path.display()));
+    }
+    let abs = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        env::current_dir()
+            .map_err(|e| format!("{}: {e}", path.display()))?
+            .join(path)
+    };
+    let mut cur = PathBuf::new();
+    for comp in abs.components() {
+        use std::path::Component;
+        match comp {
+            Component::Prefix(p) => cur.push(p.as_os_str()),
+            Component::RootDir => cur.push(Path::new("/")),
+            Component::CurDir => continue,
+            Component::ParentDir => {
+                cur.pop();
+            }
+            Component::Normal(part) => {
+                cur.push(part);
+                if fs::symlink_metadata(&cur).is_ok_and(|m| m.file_type().is_symlink()) {
+                    return Err(format!("{}: symlinks are not permitted", path.display()));
+                }
+            }
+        }
+    }
+    Ok(cur)
+}
+
 fn read_utf8(path: &Path) -> Result<String, String> {
-    let lmeta = fs::symlink_metadata(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    let checked = reject_symlink_ancestors(path, "input")?;
+    let lmeta = fs::symlink_metadata(&checked).map_err(|e| format!("{}: {e}", path.display()))?;
     if lmeta.file_type().is_symlink() {
         return Err(format!("{}: refusing symlink", path.display()));
     }
-    let file = File::open(path).map_err(|e| format!("{}: {e}", path.display()))?;
+    if !lmeta.file_type().is_file() {
+        return Err(format!("{}: expected a regular file", path.display()));
+    }
+    let file = {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::OpenOptionsExt;
+            OpenOptions::new()
+                .read(true)
+                .custom_flags(UNIX_O_NOFOLLOW | UNIX_O_NONBLOCK)
+                .open(&checked)
+                .map_err(|e| format!("{}: {e}", path.display()))?
+        }
+        #[cfg(not(unix))]
+        {
+            OpenOptions::new()
+                .read(true)
+                .open(&checked)
+                .map_err(|e| format!("{}: {e}", path.display()))?
+        }
+    };
     #[cfg(unix)]
     {
         use std::os::unix::fs::MetadataExt;
         let fmeta = file
             .metadata()
             .map_err(|e| format!("{}: {e}", path.display()))?;
-        if fmeta.dev() != lmeta.dev() || fmeta.ino() != lmeta.ino() {
-            return Err(format!("{}: refusing symlink or changed file", path.display()));
+        if !fmeta.file_type().is_file() || fmeta.dev() != lmeta.dev() || fmeta.ino() != lmeta.ino()
+        {
+            return Err(format!(
+                "{}: refusing symlink or changed file",
+                path.display()
+            ));
         }
     }
     let mut buf = Vec::new();
@@ -196,37 +363,42 @@ fn read_utf8(path: &Path) -> Result<String, String> {
         .read_to_end(&mut buf)
         .map_err(|e| format!("{}: {e}", path.display()))?;
     if buf.len() > LIMIT {
-        return Err("file exceeds 64 KiB".to_string());
+        return Err(format!("{}: file exceeds 64 KiB", path.display()));
     }
-    String::from_utf8(buf).map_err(|_| "invalid UTF-8".to_string())
+    String::from_utf8(buf).map_err(|e| {
+        let at = e.utf8_error().valid_up_to();
+        format!("{}: invalid UTF-8 at byte {at}", path.display())
+    })
 }
 
 fn write_new_utf8(path: &Path, content: &str) -> Result<(), String> {
-    if let Some(parent) = path.parent() {
-        if !parent.as_os_str().is_empty() {
-            if let Ok(pmeta) = fs::symlink_metadata(parent) {
-                if pmeta.file_type().is_symlink() {
-                    return Err(format!(
-                        "{}: symlinks are not permitted for --lean-out",
-                        path.display()
-                    ));
-                }
-            }
-        }
-    }
-    if fs::symlink_metadata(path).is_ok() {
+    let checked = reject_symlink_ancestors(path, "--lean-out")?;
+    if fs::symlink_metadata(&checked).is_ok() {
         return Err(format!(
             "{}: refusing to overwrite existing path or symlink",
             path.display()
         ));
     }
-    let mut file = OpenOptions::new()
-        .write(true)
-        .create_new(true)
-        .open(path)
+    let mut opts = OpenOptions::new();
+    opts.write(true).create_new(true);
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::OpenOptionsExt;
+        opts.custom_flags(UNIX_O_NOFOLLOW);
+    }
+    let mut file = opts
+        .open(&checked)
         .map_err(|e| format!("{}: {e}", path.display()))?;
-    file.write_all(content.as_bytes())
-        .map_err(|e| format!("{}: {e}", path.display()))
+    // create_new guarantees this process owns the file, so removing it on failure is safe.
+    if let Err(e) = file
+        .write_all(content.as_bytes())
+        .and_then(|()| file.sync_all())
+    {
+        drop(file);
+        let _ = fs::remove_file(&checked);
+        return Err(format!("{}: {e}", path.display()));
+    }
+    Ok(())
 }
 
 fn is_valid_name(s: &str) -> bool {
@@ -242,30 +414,29 @@ fn is_valid_name(s: &str) -> bool {
         .all(|b| b.is_ascii_alphanumeric() || *b == b'_')
 }
 
-fn py_splitlines(text: &str) -> Vec<&str> {
+fn ascii_splitlines(text: &str) -> Vec<&str> {
     let mut lines = Vec::new();
     let mut start = 0;
-    let mut chars = text.char_indices().peekable();
-    while let Some((idx, ch)) = chars.next() {
-        let is_sep = matches!(
-            ch,
-            '\n' | '\r'
-                | '\x0b'
-                | '\x0c'
-                | '\x1c'
-                | '\x1d'
-                | '\x1e'
-                | '\u{0085}'
-                | '\u{2028}'
-                | '\u{2029}'
-        );
-        if is_sep {
-            lines.push(&text[start..idx]);
-            if ch == '\r' && matches!(chars.peek(), Some((_, '\n'))) {
-                chars.next();
-                start = idx + 2;
-            } else {
-                start = idx + ch.len_utf8();
+    let bytes = text.as_bytes();
+    let mut i = 0;
+    while i < bytes.len() {
+        match bytes[i] {
+            b'\n' | b'\x0b' | b'\x0c' => {
+                lines.push(&text[start..i]);
+                i += 1;
+                start = i;
+            }
+            b'\r' => {
+                lines.push(&text[start..i]);
+                if i + 1 < bytes.len() && bytes[i + 1] == b'\n' {
+                    i += 2;
+                } else {
+                    i += 1;
+                }
+                start = i;
+            }
+            _ => {
+                i += 1;
             }
         }
     }
@@ -276,11 +447,14 @@ fn py_splitlines(text: &str) -> Vec<&str> {
 }
 
 fn parse_problem(text: &str) -> Result<Task, String> {
+    if text.len() > LIMIT {
+        return Err("file exceeds 64 KiB".to_string());
+    }
     let mut rows = Vec::new();
     let mut end: Option<String> = None;
     let mut ids = HashSet::new();
 
-    for (idx, line) in py_splitlines(text).into_iter().enumerate() {
+    for (idx, line) in ascii_splitlines(text).into_iter().enumerate() {
         let no = idx + 1;
         let body = match line.split_once('#') {
             Some((head, _)) => head,
@@ -430,8 +604,9 @@ impl<'a> JsonParser<'a> {
                             if !(0xDC00..=0xDFFF).contains(&low) {
                                 return Err("invalid low surrogate in JSON string".to_string());
                             }
-                            let cp =
-                                0x10000 + (((code as u32) - 0xD800) << 10) + ((low as u32) - 0xDC00);
+                            let cp = 0x10000
+                                + (((code as u32) - 0xD800) << 10)
+                                + ((low as u32) - 0xDC00);
                             let ch = char::from_u32(cp)
                                 .ok_or_else(|| "invalid unicode scalar value".to_string())?;
                             out.push(ch);
@@ -651,11 +826,8 @@ fn inspect(task: &Task, witness: &JsonValue) -> Result<Evidence, String> {
         return Err("invalid proof length".to_string());
     }
 
-    let table: HashMap<&str, &Clause> = task
-        .clauses
-        .iter()
-        .map(|c| (c.label.as_str(), c))
-        .collect();
+    let table: HashMap<&str, &Clause> =
+        task.clauses.iter().map(|c| (c.label.as_str(), c)).collect();
     let mut path: Vec<Clause> = Vec::with_capacity(steps.len());
     let mut reach: Vec<u128> = Vec::with_capacity(steps.len());
     let mut heads: HashSet<&str> = HashSet::with_capacity(steps.len());
@@ -814,7 +986,10 @@ fn emit_lean(task: &Task, witness: &JsonValue) -> Result<String, String> {
         "set_option maxRecDepth 4096".to_string(),
         format!("-- H1.2 {}", task.fingerprint()),
         format!("-- Atoms starting at 0: {}", order.join(", ")),
-        format!("def rules : List Rule := {}", encode_rules(&task.clauses, &nums)),
+        format!(
+            "def rules : List Rule := {}",
+            encode_rules(&task.clauses, &nums)
+        ),
     ];
 
     match checked {
@@ -853,6 +1028,14 @@ struct OracleSummary {
 }
 
 fn run_oracle() -> Result<OracleSummary, String> {
+    run_oracle_with(|_, _, _| true)
+}
+
+/// Exhaustive truth-table oracle. `extra_check(task, decoded_certificate, expected_entailment)`
+/// runs on every case before the verdict is scored; returning `false` counts the case as a mismatch.
+fn run_oracle_with(
+    mut extra_check: impl FnMut(&Task, &JsonValue, bool) -> bool,
+) -> Result<OracleSummary, String> {
     let cols: [(&str, u8); 3] = [("A", 0xAA), ("B", 0xCC), ("C", 0xF0)];
     let col_of = |atom: &str| -> u8 {
         match atom {
@@ -915,6 +1098,10 @@ fn run_oracle() -> Result<OracleSummary, String> {
             let json_text = cert.to_compact_json();
             let decoded = decode(&json_text)?;
             let verdict = inspect(&task, &decoded)?;
+            if !extra_check(&task, &decoded, expected) {
+                mismatches += 1;
+                continue;
+            }
 
             match (expected, verdict) {
                 (true, Evidence::Derive(_)) => {
@@ -970,6 +1157,9 @@ fn parse_cli(args: &[String]) -> Result<Command, String> {
     match sub {
         "-h" | "--help" => Ok(Command::Help),
         "solve" => {
+            if args[1..].iter().any(|a| a == "-h" || a == "--help") {
+                return Ok(Command::Help);
+            }
             if args.len() != 2 || args[1].starts_with('-') {
                 return Err("usage: h1-rs solve <task.h1>".to_string());
             }
@@ -980,27 +1170,24 @@ fn parse_cli(args: &[String]) -> Result<Command, String> {
         "check" => {
             let mut positionals: Vec<PathBuf> = Vec::new();
             let mut lean_out: Option<PathBuf> = None;
+            let check_usage = "usage: h1-rs check <task.h1> <cert.json> [--lean-out NEW_FILE]";
             let mut i = 1;
             while i < args.len() {
                 let arg = &args[i];
                 if arg == "--lean-out" {
-                    if lean_out.is_some() || i + 1 >= args.len() {
-                        return Err(
-                            "usage: h1-rs check <task.h1> <cert.json> [--lean-out NEW_FILE]"
-                                .to_string(),
-                        );
+                    if lean_out.is_some() || i + 1 >= args.len() || args[i + 1].starts_with('-') {
+                        return Err(check_usage.to_string());
                     }
                     lean_out = Some(PathBuf::from(&args[i + 1]));
                     i += 2;
                 } else if let Some(val) = arg.strip_prefix("--lean-out=") {
-                    if lean_out.is_some() || val.is_empty() {
-                        return Err(
-                            "usage: h1-rs check <task.h1> <cert.json> [--lean-out NEW_FILE]"
-                                .to_string(),
-                        );
+                    if lean_out.is_some() {
+                        return Err(check_usage.to_string());
                     }
                     lean_out = Some(PathBuf::from(val));
                     i += 1;
+                } else if arg == "-h" || arg == "--help" {
+                    return Ok(Command::Help);
                 } else if arg.starts_with('-') {
                     return Err(format!("unrecognized argument: {arg}"));
                 } else {
@@ -1009,9 +1196,7 @@ fn parse_cli(args: &[String]) -> Result<Command, String> {
                 }
             }
             if positionals.len() != 2 {
-                return Err(
-                    "usage: h1-rs check <task.h1> <cert.json> [--lean-out NEW_FILE]".to_string(),
-                );
+                return Err(check_usage.to_string());
             }
             let cert = positionals.pop().unwrap();
             let task = positionals.pop().unwrap();
@@ -1022,6 +1207,9 @@ fn parse_cli(args: &[String]) -> Result<Command, String> {
             })
         }
         "oracle" => {
+            if args.len() == 2 && matches!(args[1].as_str(), "-h" | "--help") {
+                return Ok(Command::Help);
+            }
             if args.len() != 1 {
                 return Err("usage: h1-rs oracle".to_string());
             }
@@ -1075,8 +1263,7 @@ fn run(args: &[String]) -> u8 {
                 let witness = decode(&raw_cert)?;
                 let evidence = inspect(&task, &witness)?;
                 if let Some(out_path) = lean_out {
-                    let source = emit_lean(&task, &witness)?;
-                    write_new_utf8(&out_path, &source)?;
+                    write_new_utf8(&out_path, &emit_lean(&task, &witness)?)?;
                 }
                 let tag = match evidence {
                     Evidence::Derive(_) => "ENTAILS",
@@ -1131,6 +1318,15 @@ fn main() -> ExitCode {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn blank_paths_are_rejected() {
+        for blank in ["", "   ", "\t", " \n "] {
+            let err = reject_symlink_ancestors(Path::new(blank), "--lean-out").unwrap_err();
+            assert!(err.contains("empty path"), "{blank:?}: {err}");
+        }
+        assert!(reject_symlink_ancestors(Path::new(" padded.lean"), "--lean-out").is_ok());
+    }
     use std::time::{SystemTime, UNIX_EPOCH};
 
     fn examples_dir() -> PathBuf {
@@ -1314,10 +1510,7 @@ mod tests {
 
         bad_last_steps.extend([
             JsonValue::Array(vec![JsonValue::Str("allow".to_string())]),
-            JsonValue::Array(vec![
-                JsonValue::Str("allow".to_string()),
-                JsonValue::Int(0),
-            ]),
+            JsonValue::Array(vec![JsonValue::Str("allow".to_string()), JsonValue::Int(0)]),
             JsonValue::Array(vec![
                 JsonValue::Str("allow".to_string()),
                 JsonValue::Int(1),
@@ -1369,7 +1562,10 @@ mod tests {
     #[test]
     fn test_extraneous_step() {
         let task = parse_problem("fact a A\nfact b B\nquery B").unwrap();
-        let raw = format!(r#"{{"h1":"{}","derive":[["a"],["b"]]}}"#, task.fingerprint());
+        let raw = format!(
+            r#"{{"h1":"{}","derive":[["a"],["b"]]}}"#,
+            task.fingerprint()
+        );
         let val = decode(&raw).unwrap();
         let err = inspect(&task, &val).unwrap_err();
         assert!(err.contains("unused"), "unexpected error: {err}");
@@ -1658,5 +1854,114 @@ mod tests {
         assert_eq!(summary.total, 6144);
         assert_eq!(summary.positive, 4736);
         assert_eq!(summary.negative, 1408);
+    }
+
+    #[test]
+    fn test_cli_rejects_flag_as_option_value() {
+        let permit_h1 = examples_dir().join("permit.h1");
+        let permit_json = examples_dir().join("permit.json");
+        let flag = "--lean-out";
+        assert_eq!(
+            run(&[
+                "check".to_string(),
+                permit_h1.display().to_string(),
+                permit_json.display().to_string(),
+                flag.to_string(),
+                "--unknown-flag".to_string(),
+            ]),
+            2,
+            "expected exit 2 for {flag} --unknown-flag"
+        );
+        assert_eq!(
+            run(&[
+                "check".to_string(),
+                permit_h1.display().to_string(),
+                permit_json.display().to_string(),
+                format!("{flag}="),
+            ]),
+            1,
+            "expected exit 1 for {flag}= (empty output path parity with h1.py)"
+        );
+    }
+
+    #[test]
+    fn test_subcommand_help_and_sym_dotdot_refusal() {
+        let permit_h1 = examples_dir().join("permit.h1");
+        let permit_json = examples_dir().join("permit.json");
+        for sub in ["solve", "check", "oracle"] {
+            assert_eq!(run(&[sub.to_string(), "--help".to_string()]), 0);
+            assert_eq!(run(&[sub.to_string(), "-h".to_string()]), 0);
+        }
+        // Parity with h1.py argparse: `solve <file> --help` exits 0; `--lean-out --help` exits 2.
+        assert_eq!(
+            run(&[
+                "solve".to_string(),
+                permit_h1.display().to_string(),
+                "--help".to_string(),
+            ]),
+            0
+        );
+        let flag = "--lean-out";
+        for help_tok in ["--help", "-h"] {
+            assert_eq!(
+                run(&[
+                    "check".to_string(),
+                    permit_h1.display().to_string(),
+                    permit_json.display().to_string(),
+                    flag.to_string(),
+                    help_tok.to_string(),
+                ]),
+                2,
+                "expected exit 2 for {flag} {help_tok}"
+            );
+        }
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::symlink;
+            let dir = unique_temp_dir("sym_dotdot");
+            let real = dir.join("real");
+            fs::create_dir_all(&real).unwrap();
+            let t_f = real.join("t.h1");
+            fs::write(&t_f, "fact a A\nquery A\n").unwrap();
+            let sym = dir.join("sym");
+            symlink(&real, &sym).unwrap();
+            let sneaky_read = sym.join("..").join("real").join("t.h1");
+            let sneaky_write = sym.join("..").join("real").join("out.lean");
+            assert!(read_utf8(&sneaky_read).is_err());
+            assert!(write_new_utf8(&sneaky_write, "x").is_err());
+            assert!(!real.join("out.lean").exists());
+            let fifo = dir.join("pipe.h1");
+            if std::process::Command::new("mkfifo")
+                .arg(&fifo)
+                .status()
+                .is_ok_and(|s| s.success())
+            {
+                assert!(read_utf8(&fifo).is_err());
+            }
+            let _ = fs::remove_dir_all(&dir);
+        }
+    }
+
+    #[test]
+    fn test_ascii_linebreaks_only_and_unicode_sep_rejection() {
+        for sep in ["\n", "\r\n", "\r", "\x0c", "\x0b"] {
+            let src = format!("fact a A{sep}query A{sep}");
+            let task = parse_problem(&src).expect("ASCII line break should be accepted");
+            assert_eq!(task.goal, "A");
+            assert_eq!(task.clauses.len(), 1);
+        }
+        for bad_sep in ["\x1c", "\x1d", "\x1e", "\u{0085}", "\u{2028}", "\u{2029}"] {
+            let src = format!("fact a A{bad_sep}query A\n");
+            assert!(
+                parse_problem(&src).is_err(),
+                "non-ASCII/control line separator {bad_sep:?} must be rejected"
+            );
+            let commented = format!("fact a A # comment{bad_sep}still comment\nquery A\n");
+            let task = parse_problem(&commented)
+                .expect("non-ASCII/control separator inside # comment should be ignored");
+            assert_eq!(task.goal, "A");
+        }
+        let oversized = format!("# {}\nquery A\n", "x".repeat(LIMIT));
+        assert!(parse_problem(&oversized).is_err());
     }
 }

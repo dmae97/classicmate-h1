@@ -67,11 +67,11 @@ python3 -B verify_lean.py
 python3 -B -m unittest -v
 python3 -B verify_lean.py
 (cd rust && RUSTFLAGS="-D warnings" cargo test)
-python3 -B scripts/verify_release.py
+python3 -B scripts/verify_release.py --full
 python3 -B math_proofs/verify_math_h1.py
 python3 -B frontier_audit/h1_erh/verify_frontier_h1.py
 python3 -B frontier_audit/zero_axiom_lean/verify_zero_axiom.py
-python3 -B frontier_audit/dec11_manifest/audit_dec11_manifest.py
+python3 -B -O frontier_audit/dec11_manifest/audit_dec11_manifest.py
 ```
 
 - **Python 검증**: 엄격한 JSON 파싱, 심볼릭 링크 거부, 재검증 문장 무결성, CLI 동작 및 6,144건 진리표 전수 대조(`ENTAILS 4,736`, `DOES_NOT_ENTAIL 1,408`, 오차 `0`).

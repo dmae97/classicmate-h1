@@ -8,7 +8,7 @@ A countermodel proves non-entailment by exhibiting one satisfying valuation that
 
 ## 2. Problem files
 
-Each CLI input file must be UTF-8 and at most 65,536 bytes. The parser uses Python string splitlines, removes the suffix starting at the first `#` on each line, and splits the remainder on whitespace. Empty lines are ignored. Each statement occupies its own line. Tokens are case-sensitive. There is no escape syntax. Separate the arrow from both neighbors with whitespace.
+Each CLI input file must be a regular UTF-8 file (not a symlink, directory, or FIFO, and with no symlink ancestor components along its path) of at most 65,536 bytes. The parser splits lines on ASCII line breaks (`\r\n`, `\n`, `\r`, `\f`, `\v`), removes the suffix starting at the first `#` on each line, and splits the remainder on ASCII whitespace (`[ \t\r\n\f]+`); non-ASCII whitespace (such as U+00A0) and non-ASCII/C0 record line separators (`\x1c`, `\x1d`, `\x1e`, U+0085, U+2028, U+2029) outside `#` comments are rejected consistently across Python and Rust. Empty lines are ignored. Each statement occupies its own line. Tokens are case-sensitive. There is no escape syntax. Separate the arrow from both neighbors with ASCII whitespace.
 
 | Statement | Tokens |
 | --- | --- |
@@ -41,7 +41,7 @@ Formatting and comments disappear. Labels, atom spelling, order, premises and qu
 
 ## 4. JSON evidence
 
-Each object has exactly two keys, `h1` containing the digest and exactly one of `derive` or `true`. Duplicate keys, extra fields, trailing documents, nesting beyond three containers, non-finite numbers, floats, signed numbers and integers longer than three decimal digits are rejected. Indices must be JSON integers. Booleans cannot act as integers.
+Each object has exactly two keys, `h1` containing the digest and exactly one of `derive` or `true`. Duplicate keys, extra fields, trailing documents, nesting beyond three containers, unbalanced brackets, unpaired UTF-16 surrogates, non-finite numbers, floats, signed numbers and integers longer than three decimal digits are rejected. Indices must be JSON integers. Booleans cannot act as integers.
 
 ### Derivation
 
@@ -77,13 +77,14 @@ The exporter numbers all atoms from zero in lexicographic ASCII order. It writes
 | proof_sound | An accepted derivation implies entailment. |
 | counterexample_sound | An accepted countermodel rules out entailment. |
 | exclusive | The abstract checker cannot accept both for one problem. |
+| walk_monotonic_seen | Widening the seen atom set preserves walk acceptance. |
 
-The mathematical theorems address abstract encoded data. Input parsing, name resolution, file provenance, digest computation, and the correspondence between the original problem and the generated theorem are trusted separately. The four generated example theorems and four named general theorems depend only on Lean 4 standard axioms (`propext`, `Quot.sound`, and `Classical.choice` as reported by Lean 4.36.0) with zero `sorryAx` and zero custom axioms. An independent pure-Rust `std` checker in `rust/` implements this exact specification for dual-checker parity. Large problems within the parser limits can still exceed replay resource limits. An interrupted or failed replay establishes no result.
+The mathematical theorems address abstract encoded data. Input parsing, name resolution, file provenance, digest computation, and the correspondence between the original problem and the generated theorem are trusted separately. The four generated example theorems and five named general theorems depend only on Lean 4 standard axioms (`propext`, `Quot.sound`, and `Classical.choice` as reported by Lean 4.36.0) with zero `sorryAx` and zero custom axioms. An independent pure-Rust `std` checker in `rust/` implements this exact specification for dual-checker parity. Large problems within the parser limits can still exceed replay resource limits. An interrupted or failed replay establishes no result.
 
 ### Reproducible test scope
 
-The independent truth-table test uses A, B and C. Its eleven available clauses are three facts, six directed implications between distinct atoms, and two additional implications with premise pairs AB and BC and respective conclusions C and A. It enumerates all 2,048 subsets, checking all three queries under the eight valuations. The 6,144 comparisons divide into 4,736 entailed queries and 1,408 non-entailed queries. This is an exhaustive test of that family only. The four exported examples undergo separate Lean checks.
+The independent truth-table test uses A, B and C. Its eleven available clauses are three facts, six directed implications between distinct atoms, and two additional implications with premise pairs AB and BC and respective conclusions C and A. It enumerates all 2,048 subsets, checking all three queries under the eight valuations. The 6,144 comparisons divide into 4,736 entailed queries and 1,408 non-entailed queries. `h1-rs oracle` verifies all 6,144 cases against truth tables. The four exported examples undergo separate Lean checks, and Python and Rust must emit byte-identical certificates and Lean modules for each.
 
 ### Command status
 
-`solve` emits JSON. `check` emits `ENTAILS` or `DOES_NOT_ENTAIL` plus the digest on successful validation. Both commands use exit status 0 for success. Invalid inputs and file errors use status 1. Argument errors use status 2. A rejected certificate makes no assertion about whether another certificate is valid.
+`solve` emits JSON. `check` emits `ENTAILS` or `DOES_NOT_ENTAIL` plus the digest on successful validation, and optionally writes `--lean-out NEW_FILE` as a brand-new file (removing it again if the write fails, so no partial artifact remains). Both commands use exit status 0 for success. Invalid inputs, empty output paths, symlink/FIFO paths, and file errors use status 1. Argument errors (including flag-like option values) use status 2. A rejected certificate makes no assertion about whether another certificate is valid.

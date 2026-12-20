@@ -18,22 +18,38 @@ AXIOM_LIST_RE = re.compile(r"^'([^']+)' depends on axioms: \[([^\]]*)\]$")
 
 
 def parse_axioms(log: str) -> dict[str, set[str]]:
+    if not isinstance(log, str):
+        raise ValueError("Expected Lean axiom output log to be a string")
     found: dict[str, set[str]] = {}
     for raw in log.splitlines():
         line = raw.strip()
         m_none = AXIOM_NONE_RE.match(line)
         if m_none:
-            found[m_none.group(1)] = set()
+            name = m_none.group(1)
+            if name in found:
+                raise ValueError(f"Duplicate #print axioms report for {name}")
+            found[name] = set()
             continue
         m_list = AXIOM_LIST_RE.match(line)
         if m_list:
+            name = m_list.group(1)
+            if name in found:
+                raise ValueError(f"Duplicate #print axioms report for {name}")
             items = [item.strip() for item in m_list.group(2).split(",") if item.strip()]
-            found[m_list.group(1)] = set(items)
+            found[name] = set(items)
     return found
 
 
 def check_axiom_policy(names: list[str], log: str) -> dict[str, set[str]]:
+    if not names or any(not isinstance(n, str) or not n.strip() for n in names):
+        raise ValueError("Expected non-empty axiom target list of declaration names")
+    if len(set(names)) != len(names):
+        raise ValueError("Duplicate declaration names in axiom target list")
     reported = parse_axioms(log)
+    expected = set(names)
+    extra = sorted(set(reported) - expected)
+    if extra:
+        raise ValueError(f"Unexpected #print axioms output for: {extra}")
     for name in names:
         if name not in reported:
             raise ValueError(f"Missing #print axioms output for {name}")
@@ -51,6 +67,7 @@ def main() -> None:
         help="Accept any Lean 4 release instead of requiring the exact lean-toolchain version.",
     )
     args = parser.parse_args()
+
 
     with TemporaryDirectory() as folder:
         work = Path(folder)
@@ -99,6 +116,7 @@ def main() -> None:
                     "proof_sound",
                     "counterexample_sound",
                     "exclusive",
+                    "walk_monotonic_seen",
                 )
             ],
             "-o",
@@ -115,6 +133,7 @@ def main() -> None:
             generated.write_text(src, encoding="utf-8")
             print(stem)
             accept(["Replay.verdict"], generated)
+
 
             if stem in ("permit", "missing"):
                 bad = src.replace("steps := evidence", "steps := []").replace(
