@@ -5,13 +5,26 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import re
+import stat
 import sys
 from pathlib import Path
 from typing import NamedTuple
 
 LIMIT = 65536
+MAX_CLAUSES = 128
+MAX_ATOMS = 96
 NAME = re.compile(r"[a-zA-Z][a-zA-Z0-9_]{0,47}", re.ASCII)
+ASCII_WS = re.compile(r"[ \t\r\n\f]+")
+ASCII_LINEBREAK = re.compile(r"\r\n|[\n\r\f\v]")
+
+
+def _ascii_splitlines(text):
+    lines = ASCII_LINEBREAK.split(text)
+    if lines and lines[-1] == "":
+        lines.pop()
+    return lines
 
 
 class Clause(NamedTuple):
@@ -39,26 +52,101 @@ class Task(NamedTuple):
         return hashlib.sha256(("\n".join(lines) + "\n").encode("ascii")).hexdigest()
 
 
-def read_utf8(path):
-    target = Path(path)
+def reject_symlink_ancestors(path, label="path"):
+    """Return the lexically absolute path, or raise ValueError if it or any ancestor is a symlink."""
+    raw_str = os.fspath(path)
+    if isinstance(raw_str, bytes) or "\x00" in raw_str or not raw_str.strip():
+        raise ValueError(f"invalid {label}")
+    target = Path(raw_str)
     if target.is_symlink():
         raise ValueError("symlinks are not permitted")
-    with target.open("rb") as stream:
-        data = stream.read(LIMIT + 1)
+    abs_raw = target if target.is_absolute() else (Path.cwd() / target)
+    cur = Path(abs_raw.anchor) if abs_raw.anchor else Path("/")
+    parts = abs_raw.parts[1:] if abs_raw.anchor else abs_raw.parts
+    for part in parts:
+        if part in ("", "."):
+            continue
+        if part == "..":
+            cur = cur.parent
+        else:
+            cur = cur / part
+        if cur.is_symlink():
+            raise ValueError("symlinks are not permitted")
+    return cur
+
+
+def _write_new_utf8(path, content, label="--lean-out"):
+    """Create a brand-new UTF-8 file; never follow symlinks, never leave a partial file."""
+    target = reject_symlink_ancestors(path, label)
+    flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
+    fd = os.open(str(target), flags, 0o644)
+    try:
+        with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
+            fd = -1
+            stream.write(content)
+    except BaseException:
+        if fd >= 0:
+            os.close(fd)
+        # O_EXCL guarantees this process created the file, so removing it is safe.
+        target.unlink(missing_ok=True)
+        raise
+
+
+def read_utf8(path):
+    """Read a regular UTF-8 file of at most 64 KiB; every rejection names the file."""
+    try:
+        return _read_utf8_unchecked(path)
+    except UnicodeDecodeError as err:
+        raise ValueError(f"{path}: invalid UTF-8 at byte {err.start}") from None
+    except ValueError as err:
+        raise ValueError(f"{path}: {err}") from None
+
+
+def _read_utf8_unchecked(path):
+    target = reject_symlink_ancestors(path, "input file")
+    flags = (
+        os.O_RDONLY
+        | getattr(os, "O_NOFOLLOW", 0)
+        | getattr(os, "O_NONBLOCK", 0)
+    )
+    fd = os.open(str(target), flags)
+    try:
+        st = os.fstat(fd)
+        if not stat.S_ISREG(st.st_mode):
+            raise ValueError("expected a regular file")
+        with os.fdopen(fd, "rb") as stream:
+            fd = -1
+            data = stream.read(LIMIT + 1)
+    finally:
+        if fd >= 0:
+            os.close(fd)
     if len(data) > LIMIT:
         raise ValueError("file exceeds 64 KiB")
     return data.decode("utf-8")
+
+
+def _check_utf8_size(text, label):
+    if len(text) > LIMIT:
+        raise ValueError("file exceeds 64 KiB")
+    try:
+        size = len(text.encode("utf-8"))
+    except UnicodeEncodeError as exc:
+        raise ValueError(f"invalid UTF-8 {label} string") from exc
+    if size > LIMIT:
+        raise ValueError("file exceeds 64 KiB")
 
 
 def problem(text):
     """Parse once. Preserve rule order for binding and exporting the exact input."""
     if not isinstance(text, str):
         raise ValueError("expected problem source string")
+    _check_utf8_size(text, "problem")
     rows = []
     end = None
     ids = set()
-    for no, line in enumerate(text.splitlines(), 1):
-        t = line.partition("#")[0].split()
+    for no, line in enumerate(_ascii_splitlines(text), 1):
+        body = line.partition("#")[0].strip(" \t\r\n\f")
+        t = ASCII_WS.split(body) if body else []
         if not t:
             continue
         if end is not None:
@@ -68,7 +156,7 @@ def problem(text):
                 end = g
                 continue
             case ["fact", tag, result]:
-                conditions = []
+                conditions: list[str] = []
             case ["infer", tag, *conditions, "->", result] if 1 <= len(conditions) <= 2:
                 pass
             case _:
@@ -77,17 +165,33 @@ def problem(text):
             raise ValueError(f"line {no}: duplicate label or bad identifier")
         ids.add(tag)
         rows.append(Clause(tag, tuple(conditions), result))
-    if end is None or len(rows) > 128:
+    if end is None or len(rows) > MAX_CLAUSES:
         raise ValueError("expected one query and at most 128 clauses")
     task = Task(tuple(rows), end)
-    if len(task.symbols()) > 96:
+    if len(task.symbols()) > MAX_ATOMS:
         raise ValueError("too many atoms")
     return task
+
+
+def _reject_lone_surrogates(value):
+    if isinstance(value, str):
+        for ch in value:
+            code = ord(ch)
+            if 0xD800 <= code <= 0xDFFF:
+                raise ValueError("unpaired surrogate in JSON string")
+    elif isinstance(value, list):
+        for item in value:
+            _reject_lone_surrogates(item)
+    elif isinstance(value, dict):
+        for k, v in value.items():
+            _reject_lone_surrogates(k)
+            _reject_lone_surrogates(v)
 
 
 def decode(text):
     if not isinstance(text, str):
         raise ValueError("expected JSON string")
+    _check_utf8_size(text, "certificate")
 
     def unique(pairs):
         fields = dict(pairs)
@@ -117,8 +221,10 @@ def decode(text):
                 raise ValueError("excessive nesting")
         elif char in "]}":
             depth -= 1
+            if depth < 0:
+                raise ValueError("unbalanced JSON brackets")
     try:
-        return json.loads(
+        parsed = json.loads(
             text,
             object_pairs_hook=unique,
             parse_constant=bad_number,
@@ -129,12 +235,46 @@ def decode(text):
         )
     except RecursionError as err:
         raise ValueError("too deeply nested") from err
+    _reject_lone_surrogates(parsed)
+    return parsed
+
+
+def _validate_task(task):
+    if not isinstance(task, Task):
+        raise ValueError("expected a Task instance")
+    if not isinstance(task.clauses, tuple) or len(task.clauses) > MAX_CLAUSES:
+        raise ValueError("expected at most 128 clauses")
+    if not isinstance(task.goal, str) or not NAME.fullmatch(task.goal):
+        raise ValueError("invalid query atom")
+    seen_labels = set()
+    for c in task.clauses:
+        if not isinstance(c, Clause):
+            raise ValueError("expected Clause entries")
+        if (
+            not isinstance(c.label, str)
+            or not NAME.fullmatch(c.label)
+            or c.label in seen_labels
+        ):
+            raise ValueError("duplicate label or bad identifier")
+        if not isinstance(c.inputs, tuple) or len(c.inputs) > 2:
+            raise ValueError("clause must have at most 2 premises")
+        if not isinstance(c.output, str) or not NAME.fullmatch(c.output):
+            raise ValueError("bad clause conclusion identifier")
+        for atom in c.inputs:
+            if not isinstance(atom, str) or not NAME.fullmatch(atom):
+                raise ValueError("bad clause premise identifier")
+        seen_labels.add(c.label)
+    symbols = task.symbols()
+    if len(symbols) > MAX_ATOMS:
+        raise ValueError("too many atoms")
+    return symbols
 
 
 def inspect(task, witness):
     """Check either explicit backward references or a characteristic set.
     The proof branch returns resolved clauses. The other returns a set of atoms.
     """
+    symbols = _validate_task(task)
     if type(witness) is not dict or witness.get("h1") != task.fingerprint():
         raise ValueError("problem digest mismatch")
     if witness.keys() == {"h1", "true"}:
@@ -144,7 +284,7 @@ def inspect(task, witness):
         yes = frozenset(chosen)
         if (
             len(yes) != len(chosen)
-            or not yes.issubset(task.symbols())
+            or not yes.issubset(symbols)
             or task.goal in yes
         ):
             raise ValueError("invalid atom assignment")
@@ -155,10 +295,12 @@ def inspect(task, witness):
     if witness.keys() != {"h1", "derive"}:
         raise ValueError("expected exactly one certificate")
     steps = witness["derive"]
-    if type(steps) is not list or not 1 <= len(steps) <= len(task.symbols()):
+    if type(steps) is not list or not 1 <= len(steps) <= len(symbols):
         raise ValueError("invalid proof length")
     table = {c.label: c for c in task.clauses}
-    path, reach, heads = [], [], set()
+    path: list[Clause] = []
+    reach: list[int] = []
+    heads: set[str] = set()
     for n, item in enumerate(steps):
         if (
             type(item) is not list
@@ -171,7 +313,7 @@ def inspect(task, witness):
         if clause.output in heads or len(item) != 1 + len(clause.inputs):
             raise ValueError(f"non-unique output or wrong arity at {n}")
         mask = 1 << n
-        for idx, atom in zip(item[1:], clause.inputs):
+        for idx, atom in zip(item[1:], clause.inputs, strict=True):
             if type(idx) is not int or not 0 <= idx < n or path[idx].output != atom:
                 raise ValueError(f"bad reference at {n}")
             mask |= reach[idx]
@@ -185,25 +327,59 @@ def inspect(task, witness):
 
 def produce(task):
     """Single-justification textbook fixed point. Checking does not call this function."""
-    chosen = {}
-    for _ in range(len(task.symbols())):
-        fresh = [
-            c
-            for c in task.clauses
-            if c.output not in chosen and set(c.inputs) <= chosen.keys()
-        ]
-        if not fresh:
-            break
-        for c in fresh:
-            chosen.setdefault(c.output, c)
+    _validate_task(task)
+    chosen: dict[str, Clause] = {}
+    for clause in task.clauses:
+        if not clause.inputs:
+            chosen.setdefault(clause.output, clause)
+
+    needs_index = False
+    if chosen and task.goal not in chosen:
+        facts = frozenset(chosen)
+        for clause in task.clauses:
+            args = clause.inputs
+            if not args or clause.output in chosen:
+                continue
+            if args[0] not in facts or (len(args) == 2 and args[1] not in facts):
+                needs_index = True
+                break
+            chosen[clause.output] = clause
+            if clause.output == task.goal:
+                break
+
+    if needs_index:
+        chosen = {}
+        dependents: dict[str, list[int]] = {}
+        pending = []
+        ready = []
+        for index, clause in enumerate(task.clauses):
+            premises = dict.fromkeys(clause.inputs)
+            pending.append(len(premises))
+            if not premises:
+                ready.append(index)
+            for premise in premises:
+                dependents.setdefault(premise, []).append(index)
+        while ready:
+            following = []
+            # Preserve the first clause in source order on the earliest ready wave.
+            for index in sorted(ready):
+                clause = task.clauses[index]
+                if clause.output in chosen:
+                    continue
+                chosen[clause.output] = clause
+                for dependent in dependents.get(clause.output, ()):
+                    pending[dependent] -= 1
+                    if pending[dependent] == 0:
+                        following.append(dependent)
+            ready = following
     bundle = {"h1": task.fingerprint()}
     if task.goal not in chosen:
         bundle["true"] = sorted(chosen)
     else:
-        positions = {}
-        path = []
+        positions: dict[str, int] = {}
+        path: list[list[str | int]] = []
 
-        def visit(s):
+        def visit(s: str) -> int:
             if s not in positions:
                 c = chosen[s]
                 args = [visit(a) for a in c.inputs]
@@ -266,6 +442,8 @@ def module(task, witness):
 
 def verify_lean_source(task, witness, lean_source):
     """Verify that a Lean replay file matches the exact rule list and verdict for (task, witness)."""
+    if not isinstance(lean_source, str):
+        raise ValueError("Lean replay source must be a string")
     expected = module(task, witness)
     if lean_source != expected:
         raise ValueError("Lean replay module does not match problem and certificate")
@@ -276,11 +454,13 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     cmds = ap.add_subparsers(required=True, dest="operation")
     cmds.add_parser("solve").add_argument("task")
-    reader = cmds.add_parser("check")
+    reader = cmds.add_parser("check", allow_abbrev=False)
     reader.add_argument("task")
     reader.add_argument("json")
-    reader.add_argument("--lean-out", metavar="NEW_FILE")
+    reader.add_argument("--lean-out", metavar="NEW_FILE", action="append", default=[])
     args = ap.parse_args()
+    if args.operation == "check" and len(args.lean_out) > 1:
+        reader.error("--lean-out may only be specified once")
     try:
         task = problem(read_utf8(args.task))
         if args.operation == "solve":
@@ -289,12 +469,7 @@ def main():
             witness = decode(read_utf8(args.json))
             evidence = inspect(task, witness)
             if args.lean_out:
-                out_path = Path(args.lean_out)
-                if out_path.is_symlink() or out_path.parent.is_symlink():
-                    raise ValueError("symlinks are not permitted for --lean-out")
-                source = module(task, witness)
-                with open(out_path, "x", encoding="utf-8", newline="\n") as f:
-                    f.write(source)
+                _write_new_utf8(args.lean_out[0], module(task, witness))
             print(
                 "ENTAILS" if isinstance(evidence, tuple) else "DOES_NOT_ENTAIL",
                 task.fingerprint(),

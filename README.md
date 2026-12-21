@@ -72,11 +72,11 @@ Inspect [examples/join.lean](examples/join.lean) to see the encoded rule list, n
 python3 -B -m unittest -v
 python3 -B verify_lean.py
 (cd rust && RUSTFLAGS="-D warnings" cargo test)
-python3 -B scripts/verify_release.py
+python3 -B scripts/verify_release.py --full
 python3 -B math_proofs/verify_math_h1.py
 python3 -B frontier_audit/h1_erh/verify_frontier_h1.py
 python3 -B frontier_audit/zero_axiom_lean/verify_zero_axiom.py
-python3 -B frontier_audit/dec11_manifest/audit_dec11_manifest.py
+python3 -B -O frontier_audit/dec11_manifest/audit_dec11_manifest.py
 ```
 
 - **Python suite**: validates parsing, strict JSON decoding, symlink refusal, statement integrity, CLI exit codes, and all **6,144** truth-table cases (`4,736 ENTAILS`, `1,408 DOES_NOT_ENTAIL`, `0` mismatches).

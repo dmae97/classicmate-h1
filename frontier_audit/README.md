@@ -23,9 +23,9 @@ We make no claim of proving the Riemann Hypothesis or any open conjecture indepe
 
 3. **`dec11_manifest/` (12-preprint December 11, 2026 Comparator manifest audit)**
    - `dec11_2026_manifest.json`: pinned snapshot of all 12 December 11 preprints, 15,848 Lean module counts, 27 Comparator configurations, 63 target theorems, and the 19-edge preprint dependency DAG.
-   - Reproduce (pure Python stdlib):
+   - Reproduce (pure Python stdlib, safe under `-O` with symlink/FIFO refusal):
      ```sh
-     python3 -B frontier_audit/dec11_manifest/audit_dec11_manifest.py
+     python3 -B -O frontier_audit/dec11_manifest/audit_dec11_manifest.py
      ```
 
 ## License

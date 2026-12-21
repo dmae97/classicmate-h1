@@ -32,8 +32,9 @@ jobs:
       - name: Verify SHA256SUMS, Python-vs-Rust parity, and public frontier audit kit
         run: |
           python3 -B scripts/verify_release.py --skip-lean
+          python3 -B math_proofs/verify_math_h1.py --skip-lean
           python3 -B frontier_audit/h1_erh/verify_frontier_h1.py --skip-lean
-          python3 -B frontier_audit/dec11_manifest/audit_dec11_manifest.py
+          python3 -B -O frontier_audit/dec11_manifest/audit_dec11_manifest.py
 
   lean4-replay:
     runs-on: ubuntu-latest
@@ -47,9 +48,10 @@ jobs:
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install "$(cat lean-toolchain)"
-      - name: Run Lean 4 formal proofs, adversarial replay, and frontier H1 replay
+      - name: Run Lean 4 formal proofs, adversarial replay, math proofs, and frontier H1 replay
         run: |
           python3 -B verify_lean.py
+          python3 -B math_proofs/verify_math_h1.py --skip-rust
           python3 -B frontier_audit/h1_erh/verify_frontier_h1.py --skip-rust
       - name: Install Lean 4.34.1 and verify 24 bare-prelude zero-Mathlib zero-axiom theorems
         run: |
