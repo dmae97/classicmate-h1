@@ -274,6 +274,25 @@ class PublicTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 h1.decode(bad)
 
+    def test_lean_out_rejections_name_the_file_like_rust(self):
+        with tempfile.TemporaryDirectory() as temp:
+            tmp = Path(temp)
+            src, cert = SAMPLES / "permit.h1", SAMPLES / "permit.json"
+            exist = tmp / "exist.lean"
+            exist.write_text("keep", encoding="utf-8")
+            dangling = tmp / "dangling.lean"
+            dangling.symlink_to(tmp / "nowhere.lean")
+            cases = {
+                exist: f"REJECTED {exist}: refusing to overwrite existing path or symlink\n",
+                dangling: f"REJECTED {dangling}: symlinks are not permitted\n",
+            }
+            for out, expected in cases.items():
+                res = run_cli("check", src, cert, "--lean-out", out)
+                self.assertEqual(res.returncode, 1)
+                self.assertEqual(res.stderr, expected)
+            self.assertEqual(exist.read_text(encoding="utf-8"), "keep")
+            self.assertFalse((tmp / "nowhere.lean").exists())
+
     def test_lean_out_flag_cannot_swallow_another_flag(self):
         self.assertEqual(
             run_cli("check", SAMPLES / "permit.h1", SAMPLES / "permit.json", "--lean-out", "--unknown-flag").returncode,
@@ -436,6 +455,86 @@ class ZenodoMetadataTests(unittest.TestCase):
         self.assertNotIn("version", self.meta)
         cargo = (HOME / "rust" / "Cargo.toml").read_text(encoding="utf-8")
         self.assertRegex(cargo, r'(?m)^version = "\d+\.\d+\.\d+"$')
+
+
+
+RUST_BIN = HOME / "rust" / "target" / "release" / "h1-rs"
+
+
+@unittest.skipUnless(RUST_BIN.exists(), "build rust/ with `cargo build --release` first")
+class DifferentialParityTests(unittest.TestCase):
+    """Seeded Python<->Rust differential fuzz: identical exit status and stdout."""
+
+    ATOMS = ("a", "b", "c", "d", "g")
+
+    def _run(self, cli, *args):
+        proc = subprocess.run([*cli, *map(str, args)], capture_output=True, check=False, timeout=30)
+        return proc.returncode, proc.stdout
+
+    def _task(self, rng):
+        lines = [f"fact f{i} {rng.choice(self.ATOMS)}" for i in range(rng.randint(0, 3))]
+        for i in range(rng.randint(0, 5)):
+            ins = " ".join(rng.choice(self.ATOMS) for _ in range(rng.randint(1, 3)))
+            lines.append(f"infer r{i} {ins} -> {rng.choice(self.ATOMS)}")
+        rng.shuffle(lines)
+        sep = rng.choice(["\n", "\r\n", "\v", "\f", "\x1c", "\x85", "\u2028", "\r"])
+        return sep.join([*lines, "query g"]) + rng.choice(["", sep])
+
+    def _witness(self, rng, task):
+        if rng.random() < 0.3:
+            return h1.produce(task)
+        labels = [c.label for c in task.clauses] + ["nope"]
+        arity = {c.label: len(c.inputs) for c in task.clauses}
+        steps = []
+        for n in range(rng.randint(0, 6)):
+            lab = rng.choice(labels)
+            refs = [
+                rng.choice([-1, n, True, 1.0, "0", 2**64]) if rng.random() < 0.05 else rng.randint(0, max(n - 1, 0))
+                for _ in range(arity.get(lab, 0) + (rng.random() < 0.1))
+            ]
+            steps.append([lab, *refs])
+        return {"h1": task.fingerprint(), "derive": steps}
+
+    def test_solve_and_check_agree_on_seeded_corpus(self):
+        import random
+
+        rng = random.Random(20261221)
+        py = [sys.executable, "-B", HOME / "h1.py"]
+        rs = [RUST_BIN]
+        accepted = 0
+        with tempfile.TemporaryDirectory() as temp:
+            hp, jp = Path(temp) / "t.h1", Path(temp) / "w.json"
+            for case in range(150):
+                text = self._task(rng)
+                hp.write_text(text, encoding="utf-8", newline="")
+                expected = self._run(py, "solve", hp)
+                self.assertEqual(self._run(rs, "solve", hp), expected, f"solve case {case}: {text!r}")
+                try:
+                    task = h1.problem(text)
+                except ValueError:
+                    continue
+                jp.write_text(json.dumps(self._witness(rng, task)), encoding="utf-8")
+                expected = self._run(py, "check", hp, jp)
+                accepted += expected[0] == 0
+                self.assertEqual(self._run(rs, "check", hp, jp), expected, f"check case {case}: {text!r}")
+        self.assertGreater(accepted, 0, "corpus must exercise the accepting path")
+
+    def test_lean_out_rejection_stderr_is_identical(self):
+        with tempfile.TemporaryDirectory() as temp:
+            tmp = Path(temp)
+            src, cert = SAMPLES / "permit.h1", SAMPLES / "permit.json"
+            exist = tmp / "exist.lean"
+            exist.write_text("keep", encoding="utf-8")
+            dangling = tmp / "dangling.lean"
+            dangling.symlink_to(tmp / "nowhere.lean")
+            for out in (exist, dangling):
+                outs = [
+                    subprocess.run([*cli, "check", src, cert, "--lean-out", out], capture_output=True, check=False)
+                    for cli in ([sys.executable, "-B", HOME / "h1.py"], [RUST_BIN])
+                ]
+                with self.subTest(out=out.name):
+                    self.assertEqual(outs[0].returncode, 1)
+                    self.assertEqual((outs[1].returncode, outs[1].stderr), (1, outs[0].stderr))
 
 
 if __name__ == "__main__":

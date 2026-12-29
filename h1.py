@@ -76,10 +76,23 @@ def reject_symlink_ancestors(path, label="path"):
 
 
 def _write_new_utf8(path, content, label="--lean-out"):
-    """Create a brand-new UTF-8 file; never follow symlinks, never leave a partial file."""
+    """Create a brand-new UTF-8 file; every rejection names the file (Rust parity)."""
+    try:
+        _write_new_utf8_unchecked(path, content, label)
+    except UnicodeError:
+        raise
+    except ValueError as err:
+        raise ValueError(f"{os.fspath(path)}: {err}") from None
+
+
+def _write_new_utf8_unchecked(path, content, label):
+    """Never follow symlinks, never overwrite, never leave a partial file."""
     target = reject_symlink_ancestors(path, label)
     flags = os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_NOFOLLOW", 0)
-    fd = os.open(str(target), flags, 0o644)
+    try:
+        fd = os.open(str(target), flags, 0o644)
+    except FileExistsError:
+        raise ValueError("refusing to overwrite existing path or symlink") from None
     try:
         with os.fdopen(fd, "w", encoding="utf-8", newline="\n") as stream:
             fd = -1

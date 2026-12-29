@@ -20,15 +20,15 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
-      - name: Run Python unit tests and 6,144 truth-table oracle
-        run: python3 -B -m unittest -v
       - name: Run Rust zero-dependency H1.2 checker tests and clippy
         working-directory: rust
         run: |
           RUSTFLAGS="-D warnings" cargo test
-          cargo clippy --all-targets -- -D warnings
+          cargo clippy --all-targets -- -D warnings -D clippy::pedantic
           RUSTFLAGS="-D warnings" cargo build --release
           ./target/release/h1-rs oracle
+      - name: Run Python unit tests and 6,144 truth-table oracle, and Python-vs-Rust differential tests
+        run: python3 -B -m unittest -v
       - name: Verify SHA256SUMS, Python-vs-Rust parity, and public frontier audit kit
         run: |
           python3 -B scripts/verify_release.py --skip-lean
