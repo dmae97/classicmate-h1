@@ -78,6 +78,8 @@ const ROUND_CONSTANTS: [u32; 64] = [
     0xc671_78f2,
 ];
 
+// a..h, w, s0/s1 are the FIPS 180-4 section 6.2.2 names; renaming them would hide the spec mapping.
+#[allow(clippy::many_single_char_names)]
 fn compress(state: &mut [u32; 8], block: &[u8; 64]) {
     let mut w = [0u32; 64];
     let (words, _) = block.as_chunks::<4>();

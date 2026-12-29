@@ -2,6 +2,7 @@ mod sha256;
 
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::env;
+use std::fmt::Write as _;
 use std::fs::{self, OpenOptions};
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
@@ -9,6 +10,10 @@ use std::process::ExitCode;
 
 const LIMIT: usize = 65_536;
 const MAX_CLAUSES: usize = 128;
+const _: () = assert!(
+    MAX_CLAUSES <= u16::MAX as usize,
+    "step refs must fit JsonValue::Int(u16)"
+);
 const MAX_ATOMS: usize = 96;
 const MAX_NAME_LEN: usize = 48;
 const MAX_JSON_DEPTH: usize = 3;
@@ -240,7 +245,9 @@ impl Certificate {
                     let mut row = Vec::with_capacity(1 + step.refs.len());
                     row.push(JsonValue::Str(step.label.clone()));
                     for &idx in &step.refs {
-                        row.push(JsonValue::Int(idx as u16));
+                        row.push(JsonValue::Int(
+                            u16::try_from(idx).expect("step refs are bounded by MAX_CLAUSES"),
+                        ));
                     }
                     rows.push(JsonValue::Array(row));
                 }
@@ -273,7 +280,7 @@ fn push_json_string(out: &mut String, s: &str) {
             '\r' => out.push_str("\\r"),
             '\t' => out.push_str("\\t"),
             c if (c as u32) < 0x20 => {
-                out.push_str(&format!("\\u{:04x}", c as u32));
+                let _ = write!(out, "\\u{:04x}", c as u32);
             }
             c => out.push(c),
         }
@@ -302,7 +309,7 @@ fn reject_symlink_ancestors(path: &Path, label: &str) -> Result<PathBuf, String>
         match comp {
             Component::Prefix(p) => cur.push(p.as_os_str()),
             Component::RootDir => cur.push(Path::new("/")),
-            Component::CurDir => continue,
+            Component::CurDir => {}
             Component::ParentDir => {
                 cur.pop();
             }
@@ -556,9 +563,9 @@ impl<'a> JsonParser<'a> {
         let mut value: u16 = 0;
         for &b in &self.bytes[self.pos..self.pos + 4] {
             let nibble = match b {
-                b'0'..=b'9' => (b - b'0') as u16,
-                b'a'..=b'f' => (b - b'a' + 10) as u16,
-                b'A'..=b'F' => (b - b'A' + 10) as u16,
+                b'0'..=b'9' => u16::from(b - b'0'),
+                b'a'..=b'f' => u16::from(b - b'a' + 10),
+                b'A'..=b'F' => u16::from(b - b'A' + 10),
                 _ => return Err("invalid hex digit in unicode escape".to_string()),
             };
             value = (value << 4) | nibble;
@@ -605,15 +612,15 @@ impl<'a> JsonParser<'a> {
                                 return Err("invalid low surrogate in JSON string".to_string());
                             }
                             let cp = 0x10000
-                                + (((code as u32) - 0xD800) << 10)
-                                + ((low as u32) - 0xDC00);
+                                + ((u32::from(code) - 0xD800) << 10)
+                                + (u32::from(low) - 0xDC00);
                             let ch = char::from_u32(cp)
                                 .ok_or_else(|| "invalid unicode scalar value".to_string())?;
                             out.push(ch);
                         } else if (0xDC00..=0xDFFF).contains(&code) {
                             return Err("unexpected low surrogate in JSON string".to_string());
                         } else {
-                            let ch = char::from_u32(code as u32)
+                            let ch = char::from_u32(u32::from(code))
                                 .ok_or_else(|| "invalid unicode scalar value".to_string())?;
                             out.push(ch);
                         }
@@ -675,7 +682,7 @@ impl<'a> JsonParser<'a> {
         }
         let mut value: u16 = 0;
         for &d in digits {
-            value = value * 10 + (d - b'0') as u16;
+            value = value * 10 + u16::from(d - b'0');
         }
         Ok(JsonValue::Int(value))
     }
@@ -919,15 +926,15 @@ fn produce(task: &Task) -> Result<Certificate, String> {
         }
     }
 
-    let payload = if !chosen.contains_key(task.goal.as_str()) {
-        let mut atoms: Vec<String> = chosen.keys().map(|s| (*s).to_string()).collect();
-        atoms.sort();
-        CertPayload::True(atoms)
-    } else {
+    let payload = if chosen.contains_key(task.goal.as_str()) {
         let mut positions: HashMap<&str, usize> = HashMap::new();
         let mut path: Vec<Step> = Vec::new();
         visit_postorder(task.goal.as_str(), &chosen, &mut positions, &mut path);
         CertPayload::Derive(path)
+    } else {
+        let mut atoms: Vec<String> = chosen.keys().map(|s| (*s).to_string()).collect();
+        atoms.sort();
+        CertPayload::True(atoms)
     };
 
     let cert = Certificate {
@@ -1692,14 +1699,14 @@ mod tests {
     #[test]
     fn test_invalid_problem() {
         let long_name = format!("query {}", "a".repeat(49));
-        let too_many_clauses: String = (0..129)
-            .map(|i| format!("fact x{i} A\n"))
-            .collect::<String>()
-            + "query A";
-        let too_many_atoms: String = (0..96)
-            .map(|i| format!("fact x{i} X{i}\n"))
-            .collect::<String>()
-            + "query Z";
+        let too_many_clauses: String = (0..129).fold(String::new(), |mut acc, i| {
+            let _ = writeln!(acc, "fact x{i} A");
+            acc
+        }) + "query A";
+        let too_many_atoms: String = (0..96).fold(String::new(), |mut acc, i| {
+            let _ = writeln!(acc, "fact x{i} X{i}");
+            acc
+        }) + "query Z";
 
         let cases = [
             "",
@@ -1726,10 +1733,10 @@ mod tests {
         // Exact boundary checks: 48-char identifier and 128 clauses are valid.
         let max_name = format!("query {}", "a".repeat(48));
         assert!(parse_problem(&max_name).is_ok());
-        let max_clauses: String = (0..128)
-            .map(|i| format!("fact x{i} A\n"))
-            .collect::<String>()
-            + "query A";
+        let max_clauses: String = (0..128).fold(String::new(), |mut acc, i| {
+            let _ = writeln!(acc, "fact x{i} A");
+            acc
+        }) + "query A";
         assert!(parse_problem(&max_clauses).is_ok());
     }
 
@@ -1737,7 +1744,7 @@ mod tests {
     fn test_full_96_atom_chain() {
         let mut src = String::new();
         for i in (0..95).rev() {
-            src.push_str(&format!("infer r{i} X{i} -> X{}\n", i + 1));
+            let _ = writeln!(src, "infer r{i} X{i} -> X{}", i + 1);
         }
         src.push_str("fact s X0\nquery X95");
         let task = parse_problem(&src).unwrap();
